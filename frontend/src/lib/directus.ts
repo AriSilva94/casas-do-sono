@@ -1,8 +1,9 @@
-import { DIRECTUS_URL } from 'astro:env/server';
+import { ASSETS_URL, DIRECTUS_URL } from 'astro:env/server';
 import type { Period } from './dates.ts';
 
 export interface ImageFile {
 	id: string;
+	filename_disk: string;
 	width: number | null;
 	height: number | null;
 }
@@ -19,9 +20,9 @@ export interface Site {
 	site_title: string;
 	meta_description: string;
 	location: string;
-	logo_light: string | null;
-	logo_dark: string | null;
-	favicon: string | null;
+	logo_light: ImageFile | null;
+	logo_dark: ImageFile | null;
+	favicon: ImageFile | null;
 	whatsapp: string;
 	phone_display: string;
 	email: string;
@@ -52,7 +53,7 @@ export interface Home {
 	clear_label: string;
 	consult_availability_label: string;
 	consult_dates_label: string;
-	hero_video: string | null;
+	hero_video: ImageFile | null;
 	hero_title: string;
 	hero_title_emphasis: string;
 	hero_lead: string;
@@ -97,8 +98,10 @@ export interface Stay {
 
 const base = DIRECTUS_URL.replace(/\/$/, '');
 
-export const assetUrl = (file: ImageFile | string | null) =>
-	file ? `${base}/assets/${typeof file === 'string' ? file : file.id}` : undefined;
+const assetsBase = ASSETS_URL?.replace(/\/$/, '');
+
+export const assetUrl = (file: ImageFile | null) =>
+	file ? (assetsBase ? `${assetsBase}/${file.filename_disk}` : `${base}/assets/${file.id}`) : undefined;
 
 type EditMode = 'popover' | 'drawer' | 'modal';
 
@@ -114,12 +117,13 @@ async function read<T>(path: string): Promise<T> {
 	return (await response.json()).data;
 }
 
-const image = (field: string) => `${field}.id,${field}.width,${field}.height`;
+const image = (...fields: string[]) =>
+	fields.map((field) => `${field}.id,${field}.filename_disk,${field}.width,${field}.height`).join(',');
 
 export async function getContent() {
 	const [site, home, stays, periods] = await Promise.all([
-		read<Site>('/items/site'),
-		read<Home>(`/items/home?fields=*,${image('about_image')}`),
+		read<Site>(`/items/site?fields=*,${image('logo_light', 'logo_dark', 'favicon')}`),
+		read<Home>(`/items/home?fields=*,${image('about_image', 'hero_video')}`),
 		read<Stay[]>(`/items/stays?fields=*,${image('image')}&filter[status][_eq]=published&sort=sort`),
 		read<(Period & { stay: number })[]>('/availability'),
 	]);

@@ -8,6 +8,7 @@ export default defineConfig({
 	env: {
 		schema: {
 			DIRECTUS_URL: envField.string({ context: 'server', access: 'secret', default: 'http://localhost:8055' }),
+			ASSETS_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
 		},
 	},
 });
