@@ -1,0 +1,56 @@
+---
+import About from '../components/About.astro';
+import GettingThere from '../components/GettingThere.astro';
+import Hero from '../components/Hero.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import StayDetail from '../components/StayDetail.astro';
+import Stays from '../components/Stays.astro';
+import { DIRECTUS_URL } from 'astro:env/server';
+import { assetUrl, getContent } from '../lib/directus';
+import '../styles/global.css';
+
+const { site, home, stays } = await getContent();
+const favicon = assetUrl(site.favicon);
+---
+
+<!doctype html>
+<html lang="pt-BR" data-directus-url={DIRECTUS_URL}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{site.site_title}</title>
+		<meta name="description" content={site.meta_description} />
+		{favicon && <link rel="icon" href={favicon} />}
+		{favicon && <link rel="apple-touch-icon" href={favicon} />}
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600&display=swap"
+			rel="stylesheet"
+		/>
+	</head>
+	<body>
+		<SiteHeader site={site} />
+		<main>
+			<Hero home={home} site={site} />
+			<About home={home} />
+			<Stays home={home} site={site} stays={stays} />
+			<GettingThere home={home} />
+		</main>
+		<SiteFooter site={site} />
+		<StayDetail home={home} site={site} />
+		<script>
+			const directusUrl = document.documentElement.dataset.directusUrl;
+			if (directusUrl && window.self !== window.top) {
+				import('@directus/visual-editing').then(({ apply, remove }) => {
+					apply({ directusUrl });
+					document.addEventListener('visual-editing:refresh', () => {
+						remove();
+						apply({ directusUrl });
+					});
+				});
+			}
+		</script>
+	</body>
+</html>

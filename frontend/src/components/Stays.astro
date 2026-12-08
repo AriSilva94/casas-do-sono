@@ -1,0 +1,241 @@
+---
+import { consultUrl } from '../lib/consult';
+import { addDays, expandPeriods, expandWeekdays, toIso } from '../lib/dates';
+import { assetUrl, capacityText, editAttr, type Home, type Site, type Stay } from '../lib/directus';
+
+interface Props {
+	home: Home;
+	site: Site;
+	stays: Stay[];
+}
+
+const { home, site, stays } = Astro.props;
+const windowStart = addDays(toIso(new Date()), -1);
+const edit = (fields: string) => editAttr('home', home.id, fields);
+const editStay = (stay: Stay, fields?: string, mode?: 'drawer') => editAttr('stays', stay.id, fields, mode);
+---
+
+<section id="hospedagens" class="stays" aria-labelledby="hosp-title">
+	<div class="wrap inner">
+		<div class="head">
+			<h2 id="hosp-title" data-directus={edit('stays_title')}>{home.stays_title}</h2>
+			<div class="head-aside">
+				<p class="head-text" data-directus={edit('stays_text')}>{home.stays_text}</p>
+				<a class="text-link all-link" data-directus={edit('stays_link_label')} href="/hospedagens">{home.stays_link_label} <span aria-hidden="true">→</span></a>
+			</div>
+		</div>
+
+		<div class="grid">
+			{
+				stays.map((stay) => (
+					<article
+						class="card"
+						data-directus={editStay(stay, undefined, 'drawer')}
+						data-stay={JSON.stringify({
+							id: stay.id,
+							name: stay.name,
+							kind: stay.kind,
+							alt: stay.image_alt,
+							summary: stay.summary,
+							features: stay.features,
+							capacityText: capacityText(stay, home),
+							booked: [...expandPeriods(stay.blocked_periods), ...expandWeekdays(stay.blocked_weekdays, windowStart, 400)],
+						})}
+					>
+						<button
+							type="button"
+							class="media"
+							data-open-stay
+							aria-label={`${home.stay_details_label}: ${stay.name}`}
+						>
+							<img
+								data-directus={editStay(stay, 'image,image_alt', 'drawer')}
+								src={assetUrl(stay.image)}
+								alt={stay.image_alt}
+								width={stay.image?.width}
+								height={stay.image?.height}
+								loading="lazy"
+								decoding="async"
+							/>
+						</button>
+						<div class="info">
+							<div class="title-row">
+								<h3 data-directus={editStay(stay, 'name')}>{stay.name}</h3>
+								<span class="capacity" data-directus={editStay(stay, 'capacity')}>
+									{capacityText(stay, home)}
+								</span>
+							</div>
+							<p class="summary" data-directus={editStay(stay, 'summary')}>
+								{stay.summary}
+							</p>
+							<div class="actions">
+								<button
+									type="button"
+									class="btn btn-solid"
+									data-open-stay
+									data-directus={edit('stay_details_label')}
+								>
+									{home.stay_details_label}
+								</button>
+								<a
+									class="btn btn-outline"
+									data-directus={editAttr('site', site.id, 'consult_label,whatsapp,whatsapp_message', 'drawer')}
+									href={consultUrl(site.whatsapp, site.whatsapp_message, stay.name)}
+									target="_blank"
+									rel="noopener"
+								>
+									{site.consult_label}
+								</a>
+							</div>
+						</div>
+					</article>
+				))
+			}
+		</div>
+	</div>
+</section>
+
+<style>
+	.stays {
+		background: var(--paper);
+		padding: var(--section-pad) var(--gutter) clamp(80px, 10vw, 140px);
+	}
+
+	.inner {
+		display: flex;
+		flex-direction: column;
+		gap: clamp(36px, 5vw, 64px);
+	}
+
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 24px;
+	}
+
+	h2 {
+		margin: 0;
+		font-family: var(--serif);
+		font-weight: 400;
+		font-size: clamp(46px, 8vw, 128px);
+		line-height: 0.9;
+		letter-spacing: -0.03em;
+	}
+
+	.head-aside {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 16px;
+		max-width: 380px;
+	}
+
+	.head-text {
+		margin: 0;
+		font-size: 17px;
+		line-height: 1.5;
+		color: var(--ink-soft);
+		text-wrap: pretty;
+	}
+
+	.all-link {
+		padding-top: 8px;
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+		gap: clamp(40px, 2.4vw, 36px) clamp(20px, 2.4vw, 36px);
+		align-items: stretch;
+	}
+
+	.card {
+		display: flex;
+		flex-direction: column;
+		gap: 18px;
+		height: 100%;
+	}
+
+	.media {
+		position: relative;
+		display: block;
+		aspect-ratio: 4 / 5;
+		padding: 0;
+		border: 0;
+		border-radius: 4px;
+		overflow: hidden;
+		background: #d8c8aa;
+		cursor: pointer;
+	}
+
+	.media img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+
+	.media:hover {
+		filter: saturate(1.08);
+	}
+
+	.media:hover img {
+		transform: scale(1.04);
+	}
+
+	.info {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		flex: 1;
+	}
+
+	.title-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		column-gap: 16px;
+		row-gap: 4px;
+	}
+
+	h3 {
+		margin: 0;
+		font-family: var(--serif);
+		font-weight: 400;
+		font-size: clamp(32px, 1.2vw + 26px, 38px);
+		line-height: 1;
+		letter-spacing: -0.01em;
+	}
+
+	.capacity {
+		font-size: 14px;
+		color: var(--ink-soft);
+		white-space: nowrap;
+	}
+
+	.summary {
+		margin: 0;
+		font-size: 16px;
+		line-height: 1.5;
+		color: var(--ink-soft);
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+		margin-top: auto;
+		padding-top: 6px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.media img {
+			transition: none;
+		}
+	}
+</style>

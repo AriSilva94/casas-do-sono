@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/components/StayDetail.astro"
+        ],
+        "createdAt": "2026-11-15T01:30:04.007Z",
+        "reason": "Claude: img sits in a closed <dialog>; script sets src from the clicked card before showModal()"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument serif",
+        "createdAt": "2026-11-15T01:32:20.048Z",
+        "reason": "Claude: font is specified by the user's Claude Design handoff (Casas do Sono.dc.html), implemented as designed"
+      }
+    ]
+  }
+}

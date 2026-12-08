@@ -1,0 +1,158 @@
+---
+import { assetUrl, editAttr, type Site } from '../lib/directus';
+import Icon from './Icon.astro';
+
+interface Props {
+	site: Site;
+}
+
+const { site } = Astro.props;
+const edit = (fields: string, mode?: 'drawer') => editAttr('site', site.id, fields, mode);
+---
+
+<footer class="footer">
+	<div class="wrap columns">
+		<div class="pair">
+			<div class="brand">
+				<img class="logo" src={assetUrl(site.logo_dark)} alt={site.site_name} width="768" height="314" loading="lazy" />
+				<span class="place" data-directus={edit('location')}>{site.location}</span>
+			</div>
+			<div class="block">
+				<h2 data-directus={edit('footer_title')}>{site.footer_title}</h2>
+				<p class="about" data-directus={edit('footer_about')}>{site.footer_about}</p>
+			</div>
+		</div>
+		<div class="pair">
+			<div class="block">
+				<h2 data-directus={edit('footer_contact_title')}>{site.footer_contact_title}</h2>
+				<div class="list" data-directus={edit('whatsapp,phone_display,email,instagram', 'drawer')}>
+					<a class="item" href={`https://wa.me/${site.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener">
+						<Icon name="whatsapp" class="icon" />
+						<span>{site.phone_display}</span>
+					</a>
+					<a class="item" href={`mailto:${site.email}`}>
+						<Icon name="mail" class="icon" />
+						<span>{site.email}</span>
+					</a>
+					<a
+						class="item"
+						href={`https://instagram.com/${site.instagram}`}
+						target="_blank"
+						rel="noopener"
+						aria-label={`Instagram: ${site.instagram}`}
+					>
+						<Icon name="instagram" class="icon" />
+						<span>{site.instagram}</span>
+					</a>
+				</div>
+			</div>
+			<div class="block">
+				<h2 data-directus={edit('footer_links_title')}>{site.footer_links_title}</h2>
+				<div class="list" data-directus={edit('footer_links', 'drawer')}>
+					{
+						site.footer_links.map((link) => (
+							<a class="item" href={link.url} target="_blank" rel="noopener">
+								<Icon name={link.icon} class="icon" />
+								<span>{link.label}</span>
+							</a>
+						))
+					}
+				</div>
+			</div>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.footer {
+		background: var(--sand);
+		color: var(--ink-soft);
+		padding: clamp(56px, 7vw, 96px) var(--gutter) 32px;
+	}
+
+	.columns,
+	.pair {
+		display: grid;
+		gap: clamp(36px, 4vw, 56px) clamp(24px, 3vw, 48px);
+		align-items: start;
+	}
+
+	.columns {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr));
+		font-size: 15px;
+		line-height: 1.55;
+	}
+
+	.pair {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+	}
+
+	.brand {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.logo {
+		display: block;
+		align-self: flex-start;
+		width: 100%;
+		max-width: 240px;
+		height: auto;
+	}
+
+	.place {
+		font-weight: 700;
+		color: var(--ink);
+	}
+
+	.block {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	h2 {
+		margin: 0;
+		font-size: 17px;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--teal);
+	}
+
+	.about {
+		margin: 0;
+		font-size: 12.5px;
+		line-height: 1.5;
+		text-wrap: pretty;
+	}
+
+	.list {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+
+	.item {
+		display: inline-flex;
+		align-items: center;
+		align-self: flex-start;
+		gap: 8px;
+		padding: 2px 0;
+		color: var(--ink);
+		text-decoration: none;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.icon {
+		flex: none;
+		width: 16px;
+		height: 16px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+</style>

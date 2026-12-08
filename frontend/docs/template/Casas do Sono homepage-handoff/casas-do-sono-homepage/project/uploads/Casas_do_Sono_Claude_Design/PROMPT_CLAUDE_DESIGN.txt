@@ -1,0 +1,45 @@
+# PROMPT — CASAS DO SONO | EXPERIÊNCIA WEB CINEMATOGRÁFICA
+
+Você é um especialista em direção de arte digital, UX e desenvolvimento front-end com foco em experiências premium, autorais e performáticas.
+
+## Contexto real
+O Casas do Sono é um site de aluguel de casas, chalés e acomodações na Praia do Sono, Paraty/RJ. A marca deve transmitir o encanto da praia e a ligação com a natureza, sem parecer um portal genérico de hotelaria, resort artificial ou marketplace urbano.
+
+## Materiais anexados
+- assets/video/praia_do_sono_original.mp4: meu vídeo REAL da praia, visto de cima, mostrando areia, água e movimento natural das ondas. Este é o principal material da abertura e deve ser usado diretamente.
+- assets/fotos_reais_da_praia/: quadros imagens de imóveis reais da Praia do Sono.
+
+## Ideia e referência
+A referência de inspiração é uma experiência web com linguagem cinematográfica: uma paisagem real que se transforma em interface ao navegar, com direção de câmera, zoom, profundidade, tipografia expressiva, continuidade visual e transições elegantes.
+
+A referência NÃO deve ser copiada literalmente. Não inserir pássaros só porque aparecem nela. Não reproduzir sequência de textos, cenários ou efeitos sem propósito. Crie um conceito original para o Casas do Sono que aproveite as características específicas do vídeo: composição aérea simples, contraste areia/água e movimento orgânico das ondas.
+
+## Direção criativa desejada
+- Começar com o vídeo original em grande destaque, preferencialmente ocupando toda a viewport.
+- Tratar o vídeo como parte ativa do design — não apenas um background decorativo.
+- Transformar gradualmente a paisagem em interface de navegação, explorando escala, deslocamento, profundidade e máscaras apenas onde houver benefício visual real.
+- Trabalhar tipografia autoral, hierarquia forte, espaço negativo e uma paleta inspirada em areia, água e Mata Atlântica.
+- Estabelecer uma narrativa: sentir o destino -> conhecer o Casas do Sono -> descobrir as acomodações -> consultar detalhes e reservar.
+- As seções devem se conectar com movimentos fluidos e intencionais, evitando cortes bruscos e excesso de efeitos.
+- A experiência idealmente responde ao scroll; não imponha uma introdução demorada ou obrigatória. Inclua caminho visível para acessar as hospedagens diretamente.
+- Visual elegante e autêntico, sem clichês de landing pages produzidas em massa, sem glassmorphism excessivo e sem imagens de IA.
+
+## Interface e conversão
+- Criar hero visual impactante com identidade Casas do Sono e mensagem curta.
+- Facilitar a exploração de chalés e casas com cards que priorizem fotos reais, nomes, capacidade, principais características e ação de consulta/reserva.
+- Criar transição consistente entre hero e catálogo, e entre catálogo e detalhes do imóvel, sem sacrificar clareza.
+- Não inventar preços, disponibilidade, avaliações, imagens dos imóveis ou funcionalidades inexistentes.
+- Considerar informações de localização e como chegar à Praia do Sono, úteis para o visitante.
+- Priorizar bom desempenho, acessibilidade, legibilidade, navegação móvel e prefers-reduced-motion.
+
+## Requisitos técnicos
+Se estiver implementando em React/Next.js, use a stack existente do repositório, preferindo CSS transforms performáticos e GSAP/ScrollTrigger somente se justificável. Evite dependências pesadas sem necessidade. Otimize o vídeo (poster, preload adequado, playsInline, muted, loop apenas se imperceptível), contraste dos textos, LCP e carregamento lazy do catálogo. Proponha comportamentos equivalentes, porém mais leves, para mobile.
+
+## Entregável esperado
+1. Analise a estrutura existente e os assets locais.
+2. Proponha uma direção de arte original em poucas linhas.
+3. Produza a página principal com a narrativa visual descrita, utilizando obrigatoriamente o vídeo fornecido.
+4. Crie componentes reutilizáveis e transições sofisticadas, mas funcionais.
+5. Liste de maneira explícita quais fotografias reais das acomodações ainda precisam ser fornecidas.
+
+Critério final: a experiência deve remeter ao clima real da Praia do Sono e impressionar pela fluidez e execução, não pela quantidade de animações.

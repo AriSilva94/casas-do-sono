@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div ref="{{ rootRef }}" style="display:flex;flex-direction:column;gap:16px;font-family:'Hanken Grotesk',system-ui,sans-serif;color:#1C2320;width:100%">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <p aria-live="polite" style="margin:0;font-size:14px;color:#3A4440">{{ hint }}</p>
+    <div style="display:flex;gap:8px">
+      <button type="button" onClick="{{ prev }}" disabled="{{ prevDisabled }}" aria-label="Mês anterior" style="width:44px;height:44px;border-radius:999px;border:1px solid #C9B894;background:transparent;color:#1C2320;font-size:16px;cursor:pointer;opacity:{{ prevOpacity }}">←</button>
+      <button type="button" onClick="{{ next }}" disabled="{{ nextDisabled }}" aria-label="Próximo mês" style="width:44px;height:44px;border-radius:999px;border:1px solid #C9B894;background:transparent;color:#1C2320;font-size:16px;cursor:pointer;opacity:{{ nextOpacity }}">→</button>
+    </div>
+  </div>
+  <div onMouseLeave="{{ leave }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:clamp(20px,3vw,40px)">
+    <sc-for list="{{ months }}" as="m" hint-placeholder-count="2">
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <p style="margin:0;font-family:'Instrument Serif',serif;font-size:26px;line-height:1">{{ m.title }}</p>
+        <div role="grid" aria-label="{{ m.title }}" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:2px">
+          <sc-for list="{{ m.weekdays }}" as="w" hint-placeholder-count="7">
+            <span aria-hidden="true" style="font-size:12px;font-weight:600;color:#3A4440;text-align:center;padding:6px 0">{{ w }}</span>
+          </sc-for>
+          <sc-for list="{{ m.days }}" as="c" hint-placeholder-count="35">
+            <button type="button" disabled="{{ c.disabled }}" aria-label="{{ c.aria }}" aria-pressed="{{ c.pressed }}" onClick="{{ c.pick }}" onMouseEnter="{{ c.enter }}" style="font:inherit;font-size:14px;font-weight:{{ c.weight }};height:42px;min-width:0;border:0;padding:0;margin:0;background:{{ c.bg }};color:{{ c.fg }};text-decoration:{{ c.td }};border-radius:{{ c.radius }};visibility:{{ c.vis }};cursor:{{ c.cursor }}">{{ c.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;font-size:13px;color:#3A4440">
+    <span style="display:inline-flex;align-items:center;gap:8px"><span style="width:14px;height:14px;border-radius:999px;border:1px solid #1C2320"></span>Disponível</span>
+    <span style="display:inline-flex;align-items:center;gap:8px"><span style="text-decoration:line-through;color:#8A7A5E;font-weight:600">12</span>Indisponível</span>
+    <span style="display:inline-flex;align-items:center;gap:8px"><span style="width:14px;height:14px;border-radius:999px;background:#1C2320"></span>Selecionado</span>
+    <span style="flex-basis:100%;font-size:12px;color:#5E6762">{{ note }}</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:720,&quot;height&quot;:480},&quot;booked&quot;:{&quot;editor&quot;:null,&quot;default&quot;:[],&quot;tsType&quot;:&quot;string[]&quot;},&quot;start&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;end&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;months&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:2,&quot;min&quot;:1,&quot;max&quot;:2,&quot;tsType&quot;:&quot;number&quot;},&quot;note&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;onChange&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(r: {start: string|null, end: string|null}) =&gt; void&quot;}}">
+class Component extends DCLogic {
+  state = { offset: 0, hover: null, cols: 2 };
+  rootRef = (el) => {
+    if (this.ro) this.ro.disconnect();
+    if (!el) return;
+    const m = () => { const cols = el.clientWidth >= 520 ? (this.props.months ?? 2) : 1; if (cols !== this.state.cols) this.setState({ cols }); };
+    this.ro = new ResizeObserver(m); this.ro.observe(el); m();
+  };
+  componentDidMount() {
+    const s = this.props.start;
+    if (s) { const d = this.parse(s), t = new Date(); const off = (d.getFullYear() - t.getFullYear()) * 12 + d.getMonth() - t.getMonth(); if (off > 0) this.setState({ offset: Math.min(off, 11) }); }
+  }
+  componentWillUnmount() { this.ro?.disconnect(); }
+  iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+  parse(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+  addDays(s, n) { const d = this.parse(s); d.setDate(d.getDate() + n); return this.iso(d); }
+  bookedSet() {
+    const b = this.props.booked || [];
+    if (b !== this._b) { this._b = b; this._set = new Set(b); }
+    return this._set;
+  }
+  nightsFree(a, b) { const set = this.bookedSet(); for (let d = a; d < b; d = this.addDays(d, 1)) if (set.has(d)) return false; return true; }
+  emit(start, end) { this.props.onChange?.({ start, end }); }
+  pick(d) {
+    const { start, end } = this.props, set = this.bookedSet();
+    if (start && !end && d > start && this.nightsFree(start, d)) return this.emit(start, d);
+    if (!set.has(d)) this.emit(d, null);
+  }
+  renderVals() {
+    const today = this.iso(new Date());
+    const set = this.bookedSet();
+    const { start, end } = this.props;
+    const hover = this.state.hover;
+    const previewEnd = !end && start && hover && hover > start && this.nightsFree(start, hover) ? hover : null;
+    const rEnd = end || previewEnd;
+    const t = new Date();
+    const fmtMonth = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
+    const fmtDay = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' });
+    const weekdays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+    const months = [];
+    for (let i = 0; i < this.state.cols; i++) {
+      const first = new Date(t.getFullYear(), t.getMonth() + this.state.offset + i, 1);
+      const title = fmtMonth.format(first).replace(/^./, c => c.toUpperCase());
+      const days = [];
+      for (let k = 0; k < first.getDay(); k++) days.push({ label: '', vis: 'hidden', disabled: true, aria: '', pressed: 'false', bg: 'transparent', fg: 'transparent', td: 'none', radius: '0', cursor: 'default', weight: '400' });
+      const dim = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+      for (let n = 1; n <= dim; n++) {
+        const d = this.iso(new Date(first.getFullYear(), first.getMonth(), n));
+        const past = d < today, booked = set.has(d);
+        const isStart = d === start, isEnd = d === rEnd;
+        const inRange = start && rEnd && d > start && d < rEnd;
+        const asCheckout = start && !end && d > start && this.nightsFree(start, d);
+        const selectable = !past && (asCheckout || !booked);
+        let bg = 'transparent', fg = '#1C2320', td = 'none', radius = '999px', weight = '500';
+        if (past) { fg = '#B5AA94'; }
+        else if (booked && !isEnd && !asCheckout) { fg = '#8A7A5E'; td = 'line-through'; }
+        if (inRange) { bg = '#DCE7E4'; radius = '0'; }
+        if (isStart || isEnd) { bg = '#1C2320'; fg = '#F7F4EE'; td = 'none'; weight = '600'; radius = isStart && rEnd ? '999px 0 0 999px' : isEnd ? '0 999px 999px 0' : '999px'; }
+        if (isStart && isEnd) radius = '999px';
+        if (!isStart && !isEnd && !inRange && hover === d && selectable) bg = '#EDE4D3';
+        const state = past ? 'data passada' : booked && !asCheckout ? 'indisponível' : 'disponível';
+        days.push({
+          label: String(n), vis: 'visible', disabled: !selectable, pressed: isStart || isEnd ? 'true' : 'false',
+          aria: `${fmtDay.format(this.parse(d))}, ${isStart ? 'entrada' : isEnd ? 'saída' : state}`,
+          bg, fg, td, radius, weight, cursor: selectable ? 'pointer' : 'default',
+          pick: () => this.pick(d), enter: () => { if (this.state.hover !== d) this.setState({ hover: d }); },
+        });
+      }
+      months.push({ title, weekdays, days });
+    }
+    const maxOff = 12 - this.state.cols;
+    const nights = start && end ? Math.round((this.parse(end) - this.parse(start)) / 864e5) : 0;
+    return {
+      rootRef: this.rootRef, months,
+      hint: !start ? 'Escolha a data de entrada' : !end ? 'Agora escolha a data de saída' : `${nights} ${nights === 1 ? 'noite' : 'noites'} selecionadas`,
+      prev: () => this.setState(s => ({ offset: Math.max(0, s.offset - 1) })),
+      next: () => this.setState(s => ({ offset: Math.min(maxOff, s.offset + 1) })),
+      prevDisabled: this.state.offset <= 0, prevOpacity: this.state.offset <= 0 ? '.35' : '1',
+      nextDisabled: this.state.offset >= maxOff, nextOpacity: this.state.offset >= maxOff ? '.35' : '1',
+      leave: () => this.setState({ hover: null }),
+      note: this.props.note ?? '',
+    };
+  }
+}
+</script>
+</body>
+</html>

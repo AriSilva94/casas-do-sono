@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#2A302D;font-family:'Hanken Grotesk',system-ui,sans-serif;color:#F7F4EE}
+*{box-sizing:border-box}
+a{color:#F7F4EE}
+a:hover{color:#EDE4D3}
+</style>
+</helmet>
+<div style="height:100vh;display:flex;flex-direction:column">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid rgba(247,244,238,.15)">
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      <sc-for list="{{ devices }}" as="d" hint-placeholder-count="6">
+        <button type="button" onClick="{{ d.pick }}" aria-pressed="{{ d.pressed }}" style="font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(247,244,238,.35);background:{{ d.bg }};color:{{ d.fg }}">{{ d.label }}</button>
+      </sc-for>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;font-size:13px">
+      <span>{{ sizeText }}</span>
+      <button type="button" onClick="{{ rotate }}" style="font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(247,244,238,.35);background:transparent;color:#F7F4EE">Girar</button>
+      <a href="Casas do Sono.dc.html" target="_blank" rel="noopener" style="font-weight:600">Abrir em tela cheia ↗</a>
+    </div>
+  </div>
+  <div ref="{{ stageRef }}" style="flex:1;min-height:0;position:relative;overflow:hidden">
+    <div style="position:absolute;left:50%;top:50%;transform-origin:50% 50%;width:{{ boxW }};height:{{ boxH }};transform:{{ boxT }};border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4);background:#EDE4D3">
+      <iframe src="Casas do Sono.dc.html" title="Casas do Sono" style="border:0;width:100%;height:100%;display:block"></iframe>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  list = [
+    { id: 'se', label: 'iPhone SE', w: 375, h: 667 },
+    { id: 'ip', label: 'iPhone 15', w: 393, h: 852 },
+    { id: 'and', label: 'Android pequeno', w: 360, h: 740 },
+    { id: 'tab', label: 'Tablet', w: 820, h: 1180 },
+    { id: 'lap', label: 'Notebook', w: 1366, h: 768 },
+    { id: 'desk', label: 'Desktop', w: 1920, h: 1080 },
+  ];
+  state = { id: localStorage.getItem('cds-preview-device') || 'ip', rot: false };
+  stageRef = (el) => {
+    if (this.ro) this.ro.disconnect();
+    if (!el) return;
+    const measure = () => { const sw = el.clientWidth, sh = el.clientHeight; if (sw !== this.state.sw || sh !== this.state.sh) this.setState({ sw, sh }); };
+    this.ro = new ResizeObserver(measure); this.ro.observe(el); measure();
+  };
+  componentWillUnmount() { this.ro?.disconnect(); }
+  dims() { const d = this.list.find(x => x.id === this.state.id) || this.list[1]; return this.state.rot ? { ...d, w: d.h, h: d.w } : d; }
+  renderVals() {
+    const d = this.dims(), pad = 32;
+    const sw = this.state.sw || 900, sh = this.state.sh || 600;
+    const s = Math.max(0.05, Math.min(1, (sw - pad) / d.w, (sh - pad) / d.h));
+    return {
+      stageRef: this.stageRef,
+      boxW: d.w + 'px', boxH: d.h + 'px', boxT: `translate(-50%,-50%) scale(${s.toFixed(4)})`,
+      devices: this.list.map(x => {
+        const on = x.id === this.state.id;
+        return { label: x.label, pressed: on ? 'true' : 'false', bg: on ? '#F7F4EE' : 'transparent', fg: on ? '#1C2320' : '#F7F4EE',
+          pick: () => { localStorage.setItem('cds-preview-device', x.id); this.setState({ id: x.id }); } };
+      }),
+      sizeText: `${d.w} × ${d.h}`,
+      rotate: () => this.setState(s => ({ rot: !s.rot })),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+---
+import { assetUrl, editAttr, type Home } from '../lib/directus';
+
+interface Props {
+	home: Home;
+}
+
+const { home } = Astro.props;
+const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fields, mode);
+---
+
+<section id="sobre" class="about" aria-labelledby="sobre-title">
+	<div class="wrap inner">
+		<div class="text">
+			<p class="eyebrow label" data-directus={edit('about_eyebrow')}>{home.about_eyebrow}</p>
+			<h2 id="sobre-title" data-directus={edit('about_title')}>{home.about_title}</h2>
+			<p class="body" data-directus={edit('about_text')}>{home.about_text}</p>
+		</div>
+		{
+			home.about_image && (
+				<img
+					class="photo"
+					data-directus={edit('about_image,about_image_alt', 'drawer')}
+					src={assetUrl(home.about_image)}
+					alt={home.about_image_alt}
+					width={home.about_image.width}
+					height={home.about_image.height}
+					loading="lazy"
+					decoding="async"
+				/>
+			)
+		}
+	</div>
+</section>
+
+<style>
+	.about {
+		background: var(--paper);
+		color: var(--ink);
+		padding: var(--section-pad) var(--gutter) 0;
+	}
+
+	.inner {
+		display: flex;
+		flex-wrap: wrap;
+		flex-direction: row-reverse;
+		justify-content: flex-end;
+		align-items: center;
+		gap: clamp(36px, 6vw, 96px);
+	}
+
+	.text {
+		display: flex;
+		flex-direction: column;
+		gap: clamp(20px, 2.4vw, 28px);
+		max-width: 560px;
+		flex: 1 1 420px;
+		min-width: 0;
+	}
+
+	.label,
+	.body {
+		color: var(--ink-soft);
+	}
+
+	h2 {
+		margin: 0;
+		font-family: var(--serif);
+		font-weight: 400;
+		font-size: clamp(42px, 6vw, 96px);
+		line-height: 0.92;
+		letter-spacing: -0.03em;
+		text-wrap: balance;
+	}
+
+	.body {
+		margin: 0;
+		font-size: clamp(16px, 0.4vw + 14px, 18px);
+		line-height: 1.55;
+		text-wrap: pretty;
+	}
+
+	.photo {
+		flex: 1 1 420px;
+		min-width: 0;
+		width: 100%;
+		height: auto;
+		display: block;
+	}
+</style>

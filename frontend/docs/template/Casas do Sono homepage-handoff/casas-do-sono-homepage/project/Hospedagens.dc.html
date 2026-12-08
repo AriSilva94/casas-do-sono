@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="ext-resource-dependency" content="uploads/Casas_do_Sono_Claude_Design/assets/fotos_reais_da_praia/chale-coral.webp" data-resource-id="img-coral">
+<meta name="ext-resource-dependency" content="uploads/Casas_do_Sono_Claude_Design/assets/fotos_reais_da_praia/chale-da-barra.webp" data-resource-id="img-barra">
+<meta name="ext-resource-dependency" content="uploads/Casas_do_Sono_Claude_Design/assets/fotos_reais_da_praia/casa-marinheiro.webp" data-resource-id="img-marinheiro">
+<link rel="icon" type="image/webp" href="uploads/fav-icon.webp">
+<link rel="apple-touch-icon" href="uploads/fav-icon.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#F7F4EE;color:#1C2320;font-family:'Hanken Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth;scrollbar-gutter:stable}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+a{color:#1F5A5E}
+a:hover{color:#0F3A3D}
+*{box-sizing:border-box}
+:focus-visible{outline:2px solid #C8553D;outline-offset:3px}
+</style>
+</helmet>
+
+<header ref="{{ navRef }}" style="position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:clamp(12px,1.6vw,18px) clamp(16px,3vw,44px);color:#1C2320;background:rgba(237,228,211,.94)">
+  <a href="Casas do Sono.dc.html" aria-label="Casas do Sono, início" style="position:relative;display:block;height:clamp(34px,2vw + 26px,46px);aspect-ratio:768/314;flex:none">
+    <img src="uploads/logo-2-768x314.png.webp" alt="" width="768" height="314" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">
+  </a>
+  <nav aria-label="Principal" style="display:flex;align-items:center;gap:clamp(12px,2.4vw,32px);font-size:clamp(14px,0.3vw + 13px,15px);font-weight:500;white-space:nowrap">
+    <a href="Hospedagens.dc.html" aria-current="page" style="color:inherit;text-decoration:none;padding:12px 0">Hospedagens</a>
+    <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+      <a href="Casas do Sono.dc.html#como-chegar" style="color:inherit;text-decoration:none;padding:12px 0">Como chegar</a>
+    </sc-if>
+    <a href="https://wa.me/5512981243007" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border:1px solid currentColor;border-radius:999px;padding:11px 16px">Consultar</a>
+  </nav>
+</header>
+
+<main ref="{{ mainRef }}" style="padding-top:{{ navH }}">
+  <section aria-labelledby="todas-title" style="padding:clamp(20px,2.4vw,32px) clamp(16px,3vw,44px) clamp(80px,10vw,140px)">
+    <div style="max-width:1360px;margin:0 auto;display:flex;flex-direction:column;gap:clamp(28px,3.5vw,44px)">
+      <div style="display:flex;flex-direction:column;gap:clamp(16px,2vw,24px)">
+        <a href="Casas do Sono.dc.html#hospedagens" style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;color:#1C2320;font-weight:600;font-size:15px;text-decoration:none;padding:8px 0"><span aria-hidden="true">←</span> Voltar ao início</a>
+        <div style="display:flex;flex-direction:column;gap:clamp(12px,1.6vw,18px)">
+          <h1 id="todas-title" style="margin:0;font-family:'Instrument Serif',serif;font-weight:400;font-size:clamp(44px,6vw,92px);line-height:.92;letter-spacing:-0.03em;text-wrap:balance">Todas as <em>hospedagens</em></h1>
+          <p style="margin:0;max-width:420px;font-size:clamp(15px,0.3vw + 14px,17px);line-height:1.5;color:#3A4440;text-wrap:pretty">Casas e chalés na Praia do Sono. Escolha uma hospedagem para ver os detalhes e consultar datas.</p>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-bottom:clamp(20px,2.4vw,28px);border-bottom:1px solid #C9B894">
+        <div role="group" aria-label="Filtrar por tipo" style="display:inline-flex;gap:4px;padding:4px;background:#EDE4D3;border-radius:999px">
+          <sc-for list="{{ filters }}" as="f" hint-placeholder-count="3">
+            <button type="button" onClick="{{ f.pick }}" aria-pressed="{{ f.pressed }}" style="font:inherit;font-size:15px;font-weight:600;min-height:40px;padding:8px clamp(14px,1.6vw,20px);border:0;border-radius:999px;background:{{ f.bg }};color:{{ f.fg }};cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .2s ease,color .2s ease">{{ f.label }}<span style="font-size:12px;font-weight:600;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:{{ f.badgeBg }};color:{{ f.badgeFg }}">{{ f.count }}</span></button>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px">
+          <span aria-live="polite" style="font-size:14px;color:#3A4440">{{ resultText }}</span>
+          <button type="button" onClick="{{ toggleDates }}" aria-expanded="{{ datesOpenStr }}" aria-controls="painel-datas" style="font:inherit;font-size:15px;font-weight:600;min-height:48px;padding:10px 18px;border-radius:999px;border:1px solid #1C2320;background:{{ datesBtnBg }};color:{{ datesBtnFg }};cursor:pointer;display:inline-flex;align-items:center;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg><span>{{ datesLabel }}</span></button>
+        </div>
+      </div>
+
+      <sc-if value="{{ datesOpen }}" hint-placeholder-val="{{ false }}">
+        <div id="painel-datas" style="display:flex;flex-direction:column;gap:20px;padding:clamp(16px,2.4vw,28px);background:#EDE4D3;border-radius:8px;margin-top:calc(clamp(28px,3.5vw,44px) * -0.5)">
+          <dc-import name="Calendario" booked="{{ noBooked }}" start="{{ gStart }}" end="{{ gEnd }}" on-change="{{ setGlobalRange }}" note="Escolha as datas para ver quais hospedagens estão livres." hint-size="100%,420px"></dc-import>
+          <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;padding-top:16px;border-top:1px solid #C9B894">
+            <button type="button" onClick="{{ clearGlobal }}" style="font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:11px 18px;border-radius:999px;border:1px solid #1C2320;background:transparent;color:#1C2320;cursor:pointer">Limpar datas</button>
+            <button type="button" onClick="{{ toggleDates }}" style="font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:12px 20px;border-radius:999px;border:0;background:#1C2320;color:#F7F4EE;cursor:pointer">{{ applyLabel }}</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ noneFree }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:clamp(28px,4vw,48px) 0">
+          <p style="margin:0;font-family:'Instrument Serif',serif;font-size:clamp(28px,3vw,40px);line-height:1.05">Nenhuma hospedagem livre nessas datas.</p>
+          <button type="button" onClick="{{ clearGlobal }}" style="font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:11px 18px;border-radius:999px;border:1px solid #1C2320;background:transparent;color:#1C2320;cursor:pointer">Limpar datas</button>
+        </div>
+      </sc-if>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:clamp(40px,2.4vw,36px) clamp(20px,2.4vw,36px);align-items:stretch">
+        <sc-for list="{{ stays }}" as="s" hint-placeholder-count="3">
+          <article style="display:flex;flex-direction:column;gap:18px;height:100%">
+            <button type="button" onClick="{{ s.open }}" aria-label="{{ s.openLabel }}" style="all:unset;cursor:pointer;display:block;position:relative;aspect-ratio:4/5;border-radius:4px;overflow:hidden;background:#D8C8AA" style-hover="filter:saturate(1.08)">
+              <img data-stay-img="{{ s.id }}" ref="{{ s.imgRef }}" alt="{{ s.alt }}" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.2,.7,.2,1)" style-hover="transform:scale(1.04)">
+              <span style="position:absolute;left:12px;top:12px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:#F7F4EE;color:#1C2320;padding:6px 10px;border-radius:999px">{{ s.kind }}</span>
+            </button>
+            <div style="display:flex;flex-direction:column;gap:10px;flex:1">
+              <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:16px;row-gap:4px">
+                <h2 style="margin:0;font-family:'Instrument Serif',serif;font-weight:400;font-size:clamp(32px,1.2vw + 26px,38px);line-height:1;letter-spacing:-0.01em">{{ s.name }}</h2>
+                <span style="font-size:14px;color:#3A4440;white-space:nowrap">{{ s.capacityText }}</span>
+              </div>
+              <p style="margin:0;font-size:16px;line-height:1.5;color:#3A4440">{{ s.summary }}</p>
+              <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:auto;padding-top:6px">
+                <button type="button" onClick="{{ s.open }}" style="font:inherit;font-weight:600;font-size:15px;background:#1C2320;color:#F7F4EE;border:0;border-radius:999px;padding:13px 20px;min-height:44px;cursor:pointer">Ver detalhes</button>
+                <a href="{{ s.consult }}" target="_blank" rel="noopener" style="font-weight:600;font-size:15px;color:#1C2320;text-decoration:none;border:1px solid #1C2320;border-radius:999px;padding:12px 20px;min-height:44px;display:inline-flex;align-items:center">Consultar</a>
+              </div>
+            </div>
+          </article>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <footer style="background:#EDE4D3;color:#3A4440;padding:clamp(56px,7vw,96px) clamp(16px,3vw,44px) 32px">
+    <div style="max-width:1360px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:clamp(36px,4vw,56px) clamp(24px,3vw,48px);align-items:start;font-size:15px;line-height:1.55">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:clamp(36px,4vw,56px) clamp(24px,3vw,48px);align-items:start">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <img src="uploads/logo-2-768x314.png.webp" alt="Casas do Sono" width="768" height="314" loading="lazy" style="width:100%;max-width:240px;height:auto;display:block;align-self:flex-start">
+          <span style="font-weight:700;color:#1C2320">Praia do Sono · Paraty, RJ</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <h2 style="margin:0;font-size:17px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#1F5A5E">Casas do Sono</h2>
+          <p style="margin:0;font-size:12.5px;line-height:1.5;text-wrap:pretty">Somos especialistas em proporcionar experiências inesquecíveis para quem visita a Praia do Sono, um dos destinos mais paradisíacos de Paraty. Oferecemos opções de casas e chalés totalmente equipados, perfeitos para casais, famílias ou grupos de amigos que buscam relaxar e curtir a natureza. Nossa missão é garantir que você aproveite cada momento desse paraíso natural.</p>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:clamp(36px,4vw,56px) clamp(24px,3vw,48px);align-items:start">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <h2 style="margin:0;font-size:17px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#1F5A5E">Contato</h2>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <a href="https://wa.me/5512981243007" target="_blank" rel="noopener" style="color:#1C2320;text-decoration:none;border-bottom:1px solid #C9B894;align-self:flex-start;padding:2px 0;display:inline-flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.8z"></path><path d="M9.5 9.5c0 2.5 2.5 5 5 5l1.2-1.2-2-1-.8.8c-.9-.4-1.6-1.1-2-2l.8-.8-1-2z"></path></svg><span>12 98124-3007</span></a>
+            <a href="mailto:casasdosono@gmail.com" style="color:#1C2320;text-decoration:none;border-bottom:1px solid #C9B894;align-self:flex-start;padding:2px 0;display:inline-flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3.5 6.5l8.5 6.5 8.5-6.5"></path></svg><span>casasdosono@gmail.com</span></a>
+            <a href="https://instagram.com/casasdosono" target="_blank" rel="noopener" aria-label="Instagram: casasdosono" style="color:#1C2320;text-decoration:none;border-bottom:1px solid #C9B894;align-self:flex-start;padding:2px 0;display:inline-flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" style="flex:none"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"></circle></svg><span>casasdosono</span></a>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <h2 style="margin:0;font-size:17px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#1F5A5E">Recomendações</h2>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <a href="https://www.windguru.cz/" target="_blank" rel="noopener" style="color:#1C2320;text-decoration:none;border-bottom:1px solid #C9B894;align-self:flex-start;padding:2px 0;display:inline-flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 8h11a3 3 0 1 0-3-3"></path><path d="M3 12h16a3 3 0 1 1-3 3"></path><path d="M3 16h7"></path></svg><span>Wind Guru</span></a>
+            <a href="https://www.climatempo.com.br/" target="_blank" rel="noopener" style="color:#1C2320;text-decoration:none;border-bottom:1px solid #C9B894;align-self:flex-start;padding:2px 0;display:inline-flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="9" cy="9" r="3"></circle><path d="M9 3v1M3 9h1M4.8 4.8l.7.7M13.2 4.8l-.7.7"></path><path d="M8 19h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.5 1.5A2.8 2.8 0 0 0 8 19z"></path></svg><span>Climatempo</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<div ref="{{ overlayRef }}" role="dialog" aria-modal="true" aria-label="{{ sel.name }}" style="position:fixed;inset:0;z-index:60;background:#EDE4D3;display:none;overflow:auto">
+  <div style="min-height:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+    <div style="position:relative;min-height:clamp(280px,56svh,100svh);background:#D8C8AA">
+      <img ref="{{ detailImgRef }}" alt="{{ sel.alt }}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+    </div>
+    <div ref="{{ panelRef }}" style="display:flex;flex-direction:column;justify-content:center;gap:clamp(20px,3vw,28px);padding:clamp(28px,5vw,80px) clamp(16px,5vw,80px) clamp(40px,5vw,80px)">
+      <p style="margin:0;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#1F5A5E">{{ sel.kind }} · Praia do Sono</p>
+      <h2 style="margin:0;font-family:'Instrument Serif',serif;font-weight:400;font-size:clamp(44px,6vw,96px);line-height:.92;letter-spacing:-0.03em">{{ sel.name }}</h2>
+      <p style="margin:0;font-size:18px;line-height:1.55;color:#3A4440;max-width:480px;text-wrap:pretty">{{ sel.summary }}</p>
+      <dl style="margin:0;display:flex;flex-direction:column;max-width:480px">
+        <div style="display:grid;grid-template-columns:clamp(96px,22vw,140px) minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid #C9B894">
+          <dt style="font-size:14px;color:#3A4440">Capacidade</dt>
+          <dd style="margin:0;font-size:16px">{{ sel.capacityText }}</dd>
+        </div>
+        <div style="display:grid;grid-template-columns:clamp(96px,22vw,140px) minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid #C9B894;border-bottom:1px solid #C9B894">
+          <dt style="font-size:14px;color:#3A4440">Destaques</dt>
+          <dd style="margin:0;display:flex;flex-direction:column;gap:6px;font-size:16px">
+            <sc-for list="{{ sel.features }}" as="f" hint-placeholder-count="3">
+              <span>{{ f }}</span>
+            </sc-for>
+          </dd>
+        </div>
+      </dl>
+      <section aria-label="Disponibilidade" style="display:flex;flex-direction:column;gap:16px;max-width:640px;padding-top:8px">
+        <p style="margin:0;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#1F5A5E">Disponibilidade</p>
+        <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+          <dc-import name="Calendario" booked="{{ selBooked }}" start="{{ dStart }}" end="{{ dEnd }}" on-change="{{ setDetailRange }}" note="Disponibilidade de demonstração. Na versão final, as datas vêm do sistema de reservas." hint-size="100%,420px"></dc-import>
+        </sc-if>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding-top:16px;border-top:1px solid #C9B894">
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:13px;color:#3A4440">{{ dSummaryLabel }}</span>
+            <span style="font-size:17px;font-weight:600">{{ dSummary }}</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <sc-if value="{{ dHas }}" hint-placeholder-val="{{ false }}">
+              <button type="button" onClick="{{ clearDetail }}" style="font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:11px 18px;border-radius:999px;border:1px solid #1C2320;background:transparent;color:#1C2320;cursor:pointer">Limpar</button>
+            </sc-if>
+            <a href="{{ dConsult }}" target="_blank" rel="noopener" style="background:#1C2320;color:#F7F4EE;text-decoration:none;font-weight:600;font-size:15px;min-height:44px;padding:12px 22px;border-radius:999px;display:inline-flex;align-items:center">{{ dConsultLabel }}</a>
+          </div>
+        </div>
+      </section>
+      <div style="display:flex;flex-wrap:wrap;gap:12px">
+        <button type="button" onClick="{{ close }}" style="font:inherit;font-weight:600;font-size:15px;background:transparent;color:#1C2320;border:1px solid #1C2320;border-radius:999px;padding:13px 22px;cursor:pointer">Voltar às hospedagens</button>
+      </div>
+    </div>
+  </div>
+  <button type="button" onClick="{{ close }}" aria-label="Fechar" style="position:fixed;top:clamp(12px,2vw,18px);right:clamp(16px,3vw,44px);width:48px;height:48px;border-radius:999px;border:0;background:#F7F4EE;color:#1C2320;font-size:22px;cursor:pointer;z-index:2">×</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { sel: null, gStart: null, gEnd: null, dStart: null, dEnd: null, datesOpen: false, filter: 'todas', navH: '73px', wide: typeof window === 'undefined' ? true : window.innerWidth >= 560 };
+  overlayRef = React.createRef(); mainRef = React.createRef();
+  navRef = (el) => { if (this.navRO) this.navRO.disconnect(); if (!el) return; const m = () => { const v = el.offsetHeight + 'px'; if (v !== this.state.navH) this.setState({ navH: v }); }; this.navRO = new ResizeObserver(m); this.navRO.observe(el); m(); }; panelRef = React.createRef(); detailImgRef = React.createRef();
+  P = 'uploads/Casas_do_Sono_Claude_Design/assets/fotos_reais_da_praia/';
+  res = (id, f) => (window.__resources && window.__resources[id]) || this.P + f;
+  stays = [
+    { id: 'coral', name: 'Chalé Coral', kind: 'Chalé', img: this.res('img-coral', 'chale-coral.webp'),
+      alt: 'Varanda do Chalé Coral com rede azul, mesa de madeira e vista para a areia, as amendoeiras e o mar',
+      summary: 'Varanda aberta para a areia, com rede e mesa, de frente para o mar e à sombra das amendoeiras.',
+      features: ['Varanda voltada para o mar', 'Rede na varanda', 'Mesa externa', 'Sombra de amendoeiras'], capacity: null },
+    { id: 'barra', name: 'Chalé da Barra', kind: 'Chalé', img: this.res('img-barra', 'chale-da-barra.webp'),
+      alt: 'Vista da janela do Chalé da Barra: rede laranja, amendoeiras e o mar ao fundo',
+      summary: 'Da janela, a rede, as amendoeiras e o mar logo à frente.',
+      features: ['Vista para o mar', 'Rede na varanda', 'Amendoeiras em frente'], capacity: null },
+    { id: 'marinheiro', name: 'Casa Marinheiro', kind: 'Casa', img: this.res('img-marinheiro', 'casa-marinheiro.webp'),
+      alt: 'Varanda coberta da Casa Marinheiro com rede branca, banco de madeira, mesa e churrasqueira junto a parede verde',
+      summary: 'Casa com varanda coberta, rede, churrasqueira e mesa para refeições ao ar livre, cercada de verde.',
+      features: ['Varanda coberta com rede', 'Churrasqueira', 'Mesa para refeições externas', 'Jardim ao redor'], capacity: null },
+  ];
+
+  iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+  parse(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+  // Simulated availability: deterministic per stay, stands in for the booking system feed.
+  bookedFor(id) {
+    this._booked = this._booked || {};
+    if (this._booked[id]) return this._booked[id];
+    let seed = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const out = [], d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1 + Math.floor(rnd() * 4));
+    const stop = new Date(); stop.setDate(stop.getDate() + 380);
+    while (d < stop) {
+      const len = 2 + Math.floor(rnd() * 5);
+      for (let i = 0; i < len; i++) { out.push(this.iso(d)); d.setDate(d.getDate() + 1); }
+      d.setDate(d.getDate() + 2 + Math.floor(rnd() * 8));
+    }
+    return (this._booked[id] = out);
+  }
+  freeBetween(id, a, b) { const set = new Set(this.bookedFor(id)); const d = this.parse(a), e = this.parse(b); for (; d < e; d.setDate(d.getDate() + 1)) if (set.has(this.iso(d))) return false; return true; }
+  fmtRange(a, b) {
+    const f = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' });
+    const n = Math.round((this.parse(b) - this.parse(a)) / 864e5);
+    return { text: `${f.format(this.parse(a)).replace('.', '')} → ${f.format(this.parse(b)).replace('.', '')}`, nights: n, nightsText: `${n} ${n === 1 ? 'noite' : 'noites'}` };
+  }
+  componentDidMount() {
+    this.rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.onResize = () => { const wide = window.innerWidth >= 560; if (wide !== this.state.wide) this.setState({ wide }); };
+    window.addEventListener('resize', this.onResize);
+    this.onKey = (e) => { if (e.key === 'Escape' && this.state.sel) this.closeDetail(); };
+    window.addEventListener('keydown', this.onKey);
+    const id = (location.hash || '').replace('#', '');
+    const s = this.stays.find(x => x.id === id);
+    if (s) setTimeout(() => this.openDetail(s), 300);
+  }
+  componentWillUnmount() { window.removeEventListener('resize', this.onResize); window.removeEventListener('keydown', this.onKey); }
+
+  rectInset(R) {
+    const W = window.innerWidth, H = window.innerHeight;
+    return `inset(${R.top.toFixed(1)}px ${(W - R.right).toFixed(1)}px ${(H - R.bottom).toFixed(1)}px ${R.left.toFixed(1)}px round 4px)`;
+  }
+  openDetail(s) {
+    const img = document.querySelector(`[data-stay-img="${s.id}"]`);
+    const R = img ? img.getBoundingClientRect() : null;
+    this.lastFocus = document.activeElement;
+    if (this.detailImgRef.current) this.detailImgRef.current.src = s.img;
+    const { gStart, gEnd } = this.state;
+    const keep = gStart && gEnd && this.freeBetween(s.id, gStart, gEnd);
+    this.setState({ sel: s, dStart: keep ? gStart : null, dEnd: keep ? gEnd : null }, () => {
+      const o = this.overlayRef.current, pn = this.panelRef.current; if (!o) return;
+      o.style.display = 'block'; o.scrollTop = 0;
+      document.documentElement.style.overflow = 'hidden';
+      if (this.rm || !R) { o.style.clipPath = 'none'; o.style.opacity = '1'; if (pn) { pn.style.opacity = '1'; pn.style.transform = 'none'; } return; }
+      o.style.transition = 'none'; o.style.clipPath = this.rectInset(R); o.style.opacity = '0';
+      if (pn) { pn.style.transition = 'none'; pn.style.opacity = '0'; pn.style.transform = 'translateY(24px)'; }
+      o.getBoundingClientRect();
+      o.style.transition = 'clip-path .8s cubic-bezier(.65,0,.25,1), opacity .28s ease';
+      o.style.clipPath = 'inset(0px 0px 0px 0px round 0px)'; o.style.opacity = '1';
+      if (pn) { pn.style.transition = 'opacity .5s ease .35s, transform .6s cubic-bezier(.2,.7,.2,1) .3s'; pn.style.opacity = '1'; pn.style.transform = 'none'; }
+      setTimeout(() => o.querySelector('[aria-label="Fechar"]')?.focus({ preventScroll: true }), 400);
+    });
+  }
+  closeDetail() {
+    const o = this.overlayRef.current; if (!o) return;
+    const pn = this.panelRef.current;
+    const done = () => { o.style.display = 'none'; o.style.transition = 'none'; o.style.opacity = '1'; document.documentElement.style.overflow = ''; this.setState({ sel: null }); this.lastFocus?.focus?.({ preventScroll: true }); };
+    const img = this.state.sel && document.querySelector(`[data-stay-img="${this.state.sel.id}"]`);
+    if (this.rm || !img) return done();
+    o.scrollTop = 0;
+    if (pn) { pn.style.transition = 'opacity .18s ease, transform .3s ease'; pn.style.opacity = '0'; pn.style.transform = 'translateY(12px)'; }
+    o.style.transition = 'clip-path .65s cubic-bezier(.65,0,.25,1), opacity .3s ease .35s';
+    o.style.clipPath = this.rectInset(img.getBoundingClientRect());
+    o.style.opacity = '0';
+    let finished = false;
+    const end = () => { if (finished) return; finished = true; done(); };
+    o.addEventListener('transitionend', function te(ev) { if (ev.target === o && ev.propertyName === 'opacity') { o.removeEventListener('transitionend', te); end(); } });
+    setTimeout(end, 750);
+  }
+  consult(s, a, b) {
+    const dates = a && b ? ` de ${this.parse(a).toLocaleDateString('pt-BR')} a ${this.parse(b).toLocaleDateString('pt-BR')}` : '';
+    const msg = encodeURIComponent(`Olá! Gostaria de consultar disponibilidade${s ? ' para ' + s.name : ''}${dates}.`);
+    return `https://wa.me/5512981243007?text=${msg}`;
+  }
+
+  renderVals() {
+    this.imgRefs = this.imgRefs || {};
+    const decorate = (s) => {
+      const imgRef = this.imgRefs[s.id] || (this.imgRefs[s.id] = (el) => { if (el && el.getAttribute('src') !== s.img) el.setAttribute('src', s.img); });
+      return { ...s, imgRef, open: () => this.openDetail(s), openLabel: `Ver detalhes: ${s.name}`,
+        capacityText: s.capacity ? `até ${s.capacity} pessoas` : 'Capacidade a confirmar', consult: this.consult(s, this.state.gStart, this.state.gEnd) };
+    };
+    const defs = [['todas', 'Todas', null], ['casa', 'Casas', 'Casa'], ['chale', 'Chalés', 'Chalé']];
+    const f = this.state.filter;
+    const kindOf = defs.find(d => d[0] === f)?.[2];
+    const { gStart, gEnd, dStart, dEnd, datesOpen } = this.state;
+    const hasG = gStart && gEnd;
+    const byKind = this.stays.filter(s => !kindOf || s.kind === kindOf);
+    const list = byKind.filter(s => !hasG || this.freeBetween(s.id, gStart, gEnd)).map(decorate);
+    const n = list.length;
+    const gR = hasG ? this.fmtRange(gStart, gEnd) : null;
+    const dR = dStart && dEnd ? this.fmtRange(dStart, dEnd) : null;
+    const sel = this.state.sel;
+    return {
+      wide: this.state.wide, navRef: this.navRef, mainRef: this.mainRef, navH: this.state.navH,
+      filters: defs.map(([id, label, kind]) => {
+        const on = id === f;
+        return { label, count: String(this.stays.filter(s => !kind || s.kind === kind).length), pressed: on ? 'true' : 'false',
+          bg: on ? '#1C2320' : 'transparent', fg: on ? '#F7F4EE' : '#1C2320', badgeBg: on ? '#F7F4EE' : '#F7F4EE', badgeFg: on ? '#1C2320' : '#3A4440', pick: () => this.setState({ filter: id }) };
+      }),
+      resultText: hasG ? `${n} de ${byKind.length} livres` : (n === 1 ? '1 hospedagem' : `${n} hospedagens`),
+      datesOpen, datesOpenStr: datesOpen ? 'true' : 'false',
+      datesLabel: gR ? `${gR.text} · ${gR.nightsText}` : gStart ? 'Escolha a saída' : 'Datas',
+      datesBtnBg: hasG ? '#1C2320' : 'transparent', datesBtnFg: hasG ? '#F7F4EE' : '#1C2320',
+      toggleDates: () => this.setState(s => ({ datesOpen: !s.datesOpen })),
+      applyLabel: hasG ? (n === 1 ? 'Ver 1 hospedagem' : `Ver ${n} hospedagens`) : 'Fechar',
+      noBooked: this._none || (this._none = []), gStart: gStart || '', gEnd: gEnd || '',
+      setGlobalRange: ({ start, end }) => this.setState({ gStart: start, gEnd: end }),
+      clearGlobal: () => this.setState({ gStart: null, gEnd: null }),
+      noneFree: !!hasG && n === 0,
+      hasSel: !!sel, selBooked: sel ? this.bookedFor(sel.id) : (this._none || (this._none = [])),
+      dStart: dStart || '', dEnd: dEnd || '', dHas: !!dStart,
+      setDetailRange: ({ start, end }) => this.setState({ dStart: start, dEnd: end }),
+      clearDetail: () => this.setState({ dStart: null, dEnd: null }),
+      dSummaryLabel: dR ? dR.nightsText : 'Datas',
+      dSummary: dR ? dR.text : dStart ? 'Escolha a data de saída' : 'Escolha entrada e saída no calendário',
+      dConsult: this.consult(sel, dStart && dEnd ? dStart : null, dStart && dEnd ? dEnd : null),
+      dConsultLabel: dR ? 'Consultar estas datas' : 'Consultar disponibilidade',
+      stays: list,
+      sel: this.state.sel ? decorate(this.state.sel) : { name: '', alt: '', features: [], kind: '', summary: '', capacityText: '', consult: this.consult(null) },
+      overlayRef: this.overlayRef, panelRef: this.panelRef, detailImgRef: this.detailImgRef,
+      close: () => this.closeDetail(),
+    };
+  }
+}
+</script>
+</body>
+</html>

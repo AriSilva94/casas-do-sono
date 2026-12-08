@@ -1,0 +1,629 @@
+
+import { openAsBlob } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const url = (process.env.DIRECTUS_URL ?? 'http://localhost:8055').replace(/\/$/, '');
+const siteUrl = (process.env.SITE_URL ?? 'http://localhost:4321').replace(/\/$/, '');
+const token = process.env.DIRECTUS_TOKEN;
+if (!token) {
+	console.error('DIRECTUS_TOKEN is required (admin static token: User Directory > your user > Token).');
+	process.exit(1);
+}
+
+const mediaDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'seed', 'media');
+
+async function api(method, route, body) {
+	const isForm = body instanceof FormData;
+	const response = await fetch(url + route, {
+		method,
+		headers: { Authorization: `Bearer ${token}`, ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) },
+		body: isForm ? body : body && JSON.stringify(body),
+	});
+	if (!response.ok) throw new Error(`${method} ${route} -> ${response.status} ${await response.text()}`);
+	return response.status === 204 ? null : (await response.json()).data;
+}
+
+const exists = async (route) =>
+	(await fetch(url + route, { headers: { Authorization: `Bearer ${token}` } })).ok;
+
+
+const label = (translation) => [{ language: 'pt-BR', translation }];
+
+const field = (name, title, type, ui, meta = {}, schema = {}) => ({
+	field: name,
+	type,
+	meta: { interface: ui, translations: label(title), ...meta },
+	schema,
+});
+const text = (name, title, meta) => field(name, title, 'string', 'input', meta);
+const longText = (name, title, meta) => field(name, title, 'text', 'input-multiline', meta);
+const file = (name, title, ui = 'file-image') => field(name, title, 'uuid', ui, { special: ['file'] });
+const divider = (name, title) => ({
+	field: name,
+	type: 'alias',
+	meta: { interface: 'presentation-divider', special: ['alias', 'no-data'], options: { title } },
+});
+const subField = (name, title, type, ui, options) => ({
+	field: name,
+	name: title,
+	type,
+	meta: { field: name, type, interface: ui, width: 'full', options },
+});
+const list = (name, title, fields, template, note) =>
+	field(name, title, 'json', 'list', { special: ['cast-json'], options: { fields, template }, note });
+const choices = (...values) => ({ choices: values.map(([value, text]) => ({ value, text })) });
+const primaryKey = {
+	field: 'id',
+	type: 'integer',
+	meta: { hidden: true, readonly: true, interface: 'input' },
+	schema: { is_primary_key: true, has_auto_increment: true },
+};
+
+const collections = [
+	{
+		collection: 'site',
+		meta: {
+			singleton: true,
+			icon: 'public',
+			translations: [{ language: 'pt-BR', translation: 'Site (dados gerais)' }],
+			note: 'Marca, contato e rodapé',
+		},
+		fields: [
+			primaryKey,
+			divider('brand_divider', 'Marca'),
+			text('site_name', 'Nome do site', { note: 'Lido por leitores de tela no lugar da logo.' }),
+			text('site_title', 'Título da aba do navegador'),
+			longText('meta_description', 'Descrição para buscadores'),
+			text('location', 'Localização', { note: 'Ex.: Praia do Sono · Paraty, RJ' }),
+			file('logo_light', 'Logo clara (sobre o vídeo)'),
+			file('logo_dark', 'Logo escura (sobre fundo claro)'),
+			file('favicon', 'Favicon'),
+			divider('contact_divider', 'Contato'),
+			text('whatsapp', 'WhatsApp (só números, com DDI)', { note: 'Ex.: 5512981243007. Usado em todos os botões Consultar.' }),
+			text('phone_display', 'Telefone exibido'),
+			text('email', 'E-mail'),
+			text('instagram', 'Instagram (usuário, sem @)'),
+			text('consult_label', 'Texto dos botões de consulta'),
+			text('whatsapp_message', 'Mensagem inicial do WhatsApp', {
+				note: 'O site completa sozinho com " para <hospedagem>" e " de <entrada> a <saída>".',
+			}),
+			divider('nav_divider', 'Menu do topo'),
+			text('nav_stays_label', 'Link para hospedagens'),
+			text('nav_getting_label', 'Link para como chegar'),
+			divider('footer_divider', 'Rodapé'),
+			text('footer_contact_title', 'Título da coluna de contato'),
+			text('footer_links_title', 'Título da coluna de links'),
+			text('footer_title', 'Título do texto do rodapé'),
+			longText('footer_about', 'Texto do rodapé'),
+			list(
+				'footer_links',
+				'Links recomendados',
+				[
+					subField('label', 'Nome', 'string', 'input'),
+					subField('url', 'Endereço (URL)', 'string', 'input'),
+					subField('icon', 'Ícone', 'string', 'select-dropdown', choices(['wind', 'Vento'], ['weather', 'Clima'])),
+				],
+				'{{label}}',
+			),
+		],
+	},
+	{
+		collection: 'home',
+		meta: {
+			singleton: true,
+			icon: 'home',
+			translations: [{ language: 'pt-BR', translation: 'Página inicial' }],
+			note: 'Textos, vídeo e imagens da página inicial',
+		},
+		fields: [
+			primaryKey,
+			divider('hero_divider', 'Abertura (vídeo)'),
+			file('hero_video', 'Vídeo', 'file'),
+			text('hero_title', 'Título, primeira linha'),
+			text('hero_title_emphasis', 'Título, segunda linha (itálico)'),
+			longText('hero_lead', 'Frase de apoio'),
+			text('hero_cta_label', 'Texto do botão'),
+			text('hero_caption', 'Legenda do vídeo'),
+			divider('intro_divider', 'A praia (texto ao lado do vídeo)'),
+			text('intro_kicker', 'Rótulo'),
+			text('intro_title', 'Título'),
+			text('intro_title_emphasis', 'Título, parte em itálico'),
+			longText('intro_text', 'Texto'),
+			text('intro_link_label', 'Texto do link'),
+			divider('about_divider', 'Sobre nós'),
+			text('about_eyebrow', 'Rótulo'),
+			text('about_title', 'Título'),
+			longText('about_text', 'Texto'),
+			file('about_image', 'Foto'),
+			text('about_image_alt', 'Descrição da foto (acessibilidade)'),
+			divider('stays_divider', 'Hospedagens (cabeçalho da seção)'),
+			text('stays_title', 'Título'),
+			longText('stays_text', 'Texto'),
+			text('stays_link_label', 'Texto do link'),
+			text('stay_details_label', 'Texto do botão de detalhes'),
+			text('capacity_template', 'Texto da capacidade', { note: '{n} é trocado pelo número de pessoas.' }),
+			text('capacity_empty', 'Texto quando a capacidade não foi informada'),
+			divider('detail_divider', 'Detalhe da hospedagem'),
+			text('detail_place', 'Local exibido ao lado do tipo'),
+			text('detail_capacity_label', 'Rótulo da capacidade'),
+			text('detail_features_label', 'Rótulo dos destaques'),
+			divider('calendar_divider', 'Calendário de disponibilidade'),
+			text('availability_title', 'Título'),
+			text('hint_checkin', 'Instrução: escolher entrada'),
+			text('hint_checkout', 'Instrução: escolher saída'),
+			text('legend_available', 'Legenda: disponível'),
+			text('legend_unavailable', 'Legenda: indisponível'),
+			longText('availability_note', 'Aviso abaixo do calendário'),
+			text('dates_label', 'Rótulo das datas'),
+			text('dates_empty_text', 'Texto sem datas escolhidas'),
+			text('dates_checkout_text', 'Texto com só a entrada escolhida'),
+			text('night_singular', 'Palavra para uma noite'),
+			text('night_plural', 'Palavra para várias noites'),
+			text('clear_label', 'Texto do botão de limpar'),
+			text('consult_availability_label', 'Botão de consulta sem datas'),
+			text('consult_dates_label', 'Botão de consulta com datas'),
+			divider('getting_divider', 'Como chegar'),
+			text('getting_title', 'Título'),
+			longText('getting_text', 'Texto'),
+			text('getting_map_label', 'Texto do link do mapa'),
+			text('getting_map_url', 'Endereço (URL) do mapa'),
+			list(
+				'routes',
+				'Formas de chegar',
+				[subField('title', 'Título', 'string', 'input'), subField('text', 'Texto', 'text', 'input-multiline')],
+				'{{title}}',
+			),
+			divider('tips_divider', 'Dicas'),
+			text('tips_eyebrow', 'Rótulo'),
+			text('tips_title', 'Título'),
+			list(
+				'tips',
+				'Dicas',
+				[
+					subField('title', 'Título', 'string', 'input'),
+					subField('text', 'Texto', 'text', 'input-multiline'),
+					subField(
+						'icon',
+						'Ícone',
+						'string',
+						'select-dropdown',
+						choices(['boat', 'Barco'], ['bag', 'Sacola'], ['leaf', 'Folha'], ['wifi', 'Wi-Fi']),
+					),
+				],
+				'{{title}}',
+			),
+		],
+	},
+	{
+		collection: 'stays',
+		meta: {
+			icon: 'cottage',
+			sort_field: 'sort',
+			archive_field: 'status',
+			archive_value: 'draft',
+			unarchive_value: 'published',
+			display_template: '{{name}}',
+			translations: [{ language: 'pt-BR', translation: 'Hospedagens', singular: 'Hospedagem', plural: 'Hospedagens' }],
+		},
+		fields: [
+			primaryKey,
+			field(
+				'status',
+				'Situação',
+				'string',
+				'select-dropdown',
+				{ width: 'half', options: choices(['published', 'Publicada'], ['draft', 'Rascunho (não aparece no site)']) },
+				{ default_value: 'published', is_nullable: false },
+			),
+			field('sort', 'Ordem', 'integer', 'input', { hidden: true }),
+			text('name', 'Nome', { required: true, width: 'half' }),
+			field('kind', 'Tipo', 'string', 'select-dropdown', {
+				width: 'half',
+				options: { ...choices(['Chalé', 'Chalé'], ['Casa', 'Casa']), allowOther: true },
+			}),
+			field('capacity', 'Capacidade (pessoas)', 'integer', 'input', {
+				width: 'half',
+				note: 'Vazio = texto de capacidade não informada (Página inicial).',
+			}),
+			file('image', 'Foto'),
+			text('image_alt', 'Descrição da foto (acessibilidade)'),
+			longText('summary', 'Resumo'),
+			field('features', 'Destaques', 'json', 'tags', { special: ['cast-json'] }),
+			divider('availability_divider', 'Disponibilidade'),
+			field('blocked_weekdays', 'Dias da semana indisponíveis', 'json', 'select-multiple-checkbox', {
+				special: ['cast-json'],
+				options: choices(
+					['0', 'Domingo'],
+					['1', 'Segunda'],
+					['2', 'Terça'],
+					['3', 'Quarta'],
+					['4', 'Quinta'],
+					['5', 'Sexta'],
+					['6', 'Sábado'],
+				),
+				note: 'Bloqueados toda semana (ex.: faxina). Ninguém entra nem dorme nesses dias; sair neles pode.',
+			}),
+			{
+				field: 'reservations',
+				type: 'alias',
+				meta: {
+					interface: 'list-o2m',
+					special: ['o2m'],
+					translations: label('Reservas e bloqueios'),
+					options: { template: '{{check_in}} → {{check_out}} · {{guest_name}}', enableSelect: false },
+					note: 'Só aparece aqui no Directus. O site mostra apenas as datas como indisponíveis.',
+				},
+			},
+		],
+	},
+	{
+		collection: 'reservations',
+		meta: {
+			icon: 'event_available',
+			archive_field: 'status',
+			archive_value: 'cancelled',
+			unarchive_value: 'confirmed',
+			display_template: '{{stay.name}} · {{guest_name}}',
+			translations: [
+				{ language: 'pt-BR', translation: 'Reservas e bloqueios', singular: 'Reserva', plural: 'Reservas e bloqueios' },
+			],
+			note: 'Quem ficou em cada hospedagem e quando. Nunca aparece no site.',
+		},
+		fields: [
+			primaryKey,
+			field('stay', 'Hospedagem', 'integer', 'select-dropdown-m2o', {
+				special: ['m2o'],
+				required: true,
+				width: 'half',
+				options: { template: '{{name}}' },
+				display: 'related-values',
+				display_options: { template: '{{name}}' },
+			}),
+			field(
+				'status',
+				'Situação',
+				'string',
+				'select-dropdown',
+				{
+					width: 'half',
+					options: choices(['confirmed', 'Confirmada'], ['cancelled', 'Cancelada (libera as datas)']),
+				},
+				{ default_value: 'confirmed', is_nullable: false },
+			),
+			field('check_in', 'Entrada', 'date', 'datetime', { required: true, width: 'half' }),
+			field('check_out', 'Saída', 'date', 'datetime', {
+				required: true,
+				width: 'half',
+				note: 'O dia de saída fica livre para uma nova entrada.',
+			}),
+			text('guest_name', 'Hóspede ou motivo', {
+				width: 'half',
+				note: 'Nome de quem reservou, ou o motivo do bloqueio (ex.: Manutenção).',
+			}),
+			text('guest_phone', 'Telefone', { width: 'half' }),
+			field('guests', 'Pessoas', 'integer', 'input', { width: 'half' }),
+			field('amount', 'Valor (R$)', 'decimal', 'input', { width: 'half' }, { numeric_precision: 10, numeric_scale: 2 }),
+			longText('notes', 'Observações'),
+		],
+	},
+];
+
+const created = {};
+
+for (const definition of collections) {
+	const { collection } = definition;
+	const fields = definition.fields.map((item, index) => ({ ...item, meta: { ...item.meta, sort: index + 1 } }));
+	let added = fields;
+
+	if (await exists(`/collections/${collection}`)) {
+		const present = new Set((await api('GET', `/fields/${collection}`)).map((item) => item.field));
+		added = fields.filter((item) => !present.has(item.field));
+		for (const item of added) await api('POST', `/fields/${collection}`, item);
+		if (added.length) {
+			await api('PATCH', `/fields/${collection}`, fields.map((item) => ({ field: item.field, meta: { sort: item.meta.sort } })));
+		}
+	} else {
+		await api('POST', '/collections', { ...definition, schema: {}, fields });
+	}
+
+	for (const item of added.filter((item) => item.meta.special?.includes('file'))) {
+		await api('POST', '/relations', {
+			collection,
+			field: item.field,
+			related_collection: 'directus_files',
+			schema: { on_delete: 'SET NULL' },
+		});
+	}
+	created[collection] = new Set(added.map((item) => item.field));
+	console.log(`collection ${collection}: ${added.length} field(s) added`);
+}
+
+for (const route of ['/fields/home/back_label', '/fields/home/legend_selected']) {
+	if (!(await exists(route))) continue;
+	await api('DELETE', route);
+	console.log(`${route}: removed`);
+}
+
+if (created.reservations.has('stay')) {
+	await api('POST', '/relations', {
+		collection: 'reservations',
+		field: 'stay',
+		related_collection: 'stays',
+		meta: { one_field: 'reservations' },
+		schema: { on_delete: 'SET NULL' },
+	});
+
+	await api('POST', '/presets', {
+		collection: 'reservations',
+		layout: 'calendar',
+		layout_options: {
+			calendar: {
+				template: '{{stay.name}} · {{guest_name}}',
+				startDateField: 'check_in',
+				endDateField: 'check_out',
+				firstDay: 0,
+			},
+		},
+	});
+
+	if (!created.stays.has('name') && (await exists('/fields/stays/blocked_periods'))) {
+		let refused = 0;
+		for (const stay of await api('GET', '/items/stays?fields=id,name,blocked_periods&limit=-1')) {
+			for (const { from, to } of stay.blocked_periods ?? []) {
+				if (!from || !to) continue;
+				await api('POST', '/items/reservations', { stay: stay.id, check_in: from, check_out: to }).catch((error) => {
+					refused++;
+					console.warn(`period ${from} → ${to} of "${stay.name}" not migrated: ${error.message}`);
+				});
+			}
+		}
+		if (refused) await api('PATCH', '/fields/stays/blocked_periods', { meta: { hidden: true } });
+		else await api('DELETE', '/fields/stays/blocked_periods');
+		console.log(`stays.blocked_periods: migrated to reservations and ${refused ? 'hidden' : 'removed'}`);
+	}
+}
+
+
+const [publicAccess] = await api('GET', '/access?filter[role][_null]=true&filter[user][_null]=true&fields=policy');
+if (!publicAccess) throw new Error('Public policy not found.');
+
+for (const collection of ['site', 'home', 'stays', 'directus_files']) {
+	const query = `filter[policy][_eq]=${publicAccess.policy}&filter[collection][_eq]=${collection}&filter[action][_eq]=read`;
+	if ((await api('GET', `/permissions?${query}`)).length) continue;
+	await api('POST', '/permissions', {
+		policy: publicAccess.policy,
+		collection,
+		action: 'read',
+		fields: ['*'],
+	});
+	console.log(`public read: ${collection}`);
+}
+
+
+const OWNER = 'Owner';
+let [ownerPolicy] = await api('GET', `/policies?filter[name][_eq]=${OWNER}&fields=id`);
+if (!ownerPolicy) {
+	const description = 'Edita o conteúdo do site pelo Editor Visual. Sem acesso a configurações.';
+	ownerPolicy = await api('POST', '/policies', {
+		name: OWNER,
+		icon: 'cottage',
+		description,
+		admin_access: false,
+		app_access: true,
+	});
+	const role = await api('POST', '/roles', { name: OWNER, icon: 'cottage', description });
+	await api('POST', '/access', { role: role.id, policy: ownerPolicy.id });
+	console.log(`role "${OWNER}": created`);
+}
+
+const grants = {
+	site: ['read', 'update'],
+	home: ['read', 'update'],
+	stays: ['create', 'read', 'update', 'delete'],
+	reservations: ['create', 'read', 'update', 'delete'],
+	directus_files: ['create', 'read', 'update', 'delete'],
+	directus_folders: ['read'],
+};
+const granted = new Set(
+	(await api('GET', `/permissions?filter[policy][_eq]=${ownerPolicy.id}&fields=collection,action&limit=-1`)).map(
+		(permission) => `${permission.collection}:${permission.action}`,
+	),
+);
+for (const [collection, actions] of Object.entries(grants)) {
+	for (const action of actions) {
+		if (granted.has(`${collection}:${action}`)) continue;
+		await api('POST', '/permissions', { policy: ownerPolicy.id, collection, action, fields: ['*'] });
+		console.log(`role "${OWNER}": ${action} ${collection}`);
+	}
+}
+
+
+const moduleBar = [
+	{ type: 'module', id: 'visual', enabled: true },
+	{ type: 'module', id: 'content', enabled: true },
+	{ type: 'module', id: 'files', enabled: true },
+	{ type: 'module', id: 'users', enabled: false },
+	{ type: 'module', id: 'insights', enabled: false },
+	{ type: 'module', id: 'flows', enabled: false },
+	{ type: 'module', id: 'deployments', enabled: false },
+	{ type: 'module', id: 'settings', enabled: true, locked: true },
+];
+
+for (const collection of ['site', 'home']) await api('PATCH', `/collections/${collection}`, { meta: { hidden: true } });
+
+const settings = await api('GET', '/settings?fields=project_name,visual_editor_urls');
+
+const editorUrls = settings.visual_editor_urls ?? [];
+if (!editorUrls.some((entry) => entry.url.replace(/\/$/, '') === siteUrl)) editorUrls.push({ url: siteUrl });
+
+await api('PATCH', '/settings', {
+	module_bar: moduleBar,
+	visual_editor_urls: editorUrls,
+	...(settings.project_name === 'Directus' ? { project_name: 'Casas do Sono', default_language: 'pt-BR' } : {}),
+});
+console.log(`visual editor: enabled for ${siteUrl}`);
+
+
+async function fill(collection, defaults) {
+	const values = {};
+	for (const [name, value] of Object.entries(defaults)) {
+		if (created[collection].has(name)) values[name] = typeof value === 'function' ? await value() : value;
+	}
+	const count = Object.keys(values).length;
+	if (count) await api('PATCH', `/items/${collection}`, values);
+	console.log(`content ${collection}: ${count} field(s) filled`);
+}
+
+async function upload(relativePath, type, title) {
+	const form = new FormData();
+	form.set('title', title);
+	form.set('file', await openAsBlob(path.join(mediaDir, relativePath), { type }), path.basename(relativePath));
+	return (await api('POST', '/files', form)).id;
+}
+const image = (relativePath, title) => upload(relativePath, 'image/webp', title);
+
+const about =
+	'Somos especialistas em proporcionar experiências inesquecíveis para quem visita a Praia do Sono, um dos destinos mais paradisíacos de Paraty. Oferecemos opções de casas e chalés totalmente equipados, perfeitos para casais, famílias ou grupos de amigos que buscam relaxar e curtir a natureza. Nossa missão é garantir que você aproveite cada momento desse paraíso natural.';
+
+await fill('site', {
+	site_name: 'Casas do Sono',
+	consult_label: 'Consultar',
+	whatsapp_message: 'Olá! Gostaria de consultar disponibilidade',
+	nav_stays_label: 'Hospedagens',
+	nav_getting_label: 'Como chegar',
+	footer_contact_title: 'Contato',
+	footer_links_title: 'Recomendações',
+	site_title: 'Casas do Sono · Praia do Sono, Paraty',
+	meta_description:
+		'Casas e chalés entre a areia e a mata na Praia do Sono, em Paraty, RJ, onde só se chega a pé ou de barco.',
+	location: 'Praia do Sono · Paraty, RJ',
+	logo_light: () => image('logo-light.webp', 'Logo clara'),
+	logo_dark: () => image('logo-dark.webp', 'Logo escura'),
+	favicon: () => image('favicon.webp', 'Favicon'),
+	whatsapp: '5512981243007',
+	phone_display: '12 98124-3007',
+	email: 'casasdosono@gmail.com',
+	instagram: 'casasdosono',
+	footer_title: 'Casas do Sono',
+	footer_about: about,
+	footer_links: [
+		{ label: 'Wind Guru', url: 'https://www.windguru.cz/', icon: 'wind' },
+		{ label: 'Climatempo', url: 'https://www.climatempo.com.br/', icon: 'weather' },
+	],
+});
+
+await fill('home', {
+	stay_details_label: 'Ver detalhes',
+	capacity_template: 'até {n} pessoas',
+	capacity_empty: 'Capacidade a confirmar',
+	detail_place: 'Praia do Sono',
+	detail_capacity_label: 'Capacidade',
+	detail_features_label: 'Destaques',
+	availability_title: 'Disponibilidade',
+	hint_checkin: 'Escolha a data de entrada',
+	hint_checkout: 'Agora escolha a data de saída',
+	legend_available: 'Disponível',
+	legend_unavailable: 'Indisponível',
+	dates_label: 'Datas',
+	dates_empty_text: 'Escolha entrada e saída no calendário',
+	dates_checkout_text: 'Escolha a data de saída',
+	night_singular: 'noite',
+	night_plural: 'noites',
+	clear_label: 'Limpar',
+	consult_availability_label: 'Consultar disponibilidade',
+	consult_dates_label: 'Consultar estas datas',
+	hero_video: () => upload('praia-do-sono.mp4', 'video/mp4', 'Vídeo da Praia do Sono'),
+	hero_title: 'Casas',
+	hero_title_emphasis: 'do Sono',
+	hero_lead: 'Casas e chalés entre a areia e a mata, numa praia onde só se chega a pé ou de barco.',
+	hero_cta_label: 'Ver hospedagens',
+	hero_caption: 'Praia do Sono, vista de cima',
+	intro_kicker: 'A praia',
+	intro_title: 'Sem estrada até a areia.',
+	intro_title_emphasis: 'Só trilha, barco e mar.',
+	intro_text:
+		'A Praia do Sono fica dentro da Reserva Ecológica da Juatinga, no extremo sul de Paraty. As Casas do Sono são hospedagens simples, à sombra das amendoeiras, para quem quer dormir ouvindo as ondas.',
+	intro_link_label: 'Conhecer as hospedagens',
+	about_eyebrow: 'Sobre nós',
+	about_title: 'Seu portal para o paraíso.',
+	about_text: about,
+	about_image: () => image('sobre.webp', 'Equipe Casas do Sono'),
+	about_image_alt: 'Duas integrantes da equipe Casas do Sono sorrindo à beira do rio, com a mata ao fundo',
+	stays_title: 'Hospedagens',
+	stays_text: 'Três lugares para ficar na Praia do Sono. Escolha uma hospedagem para ver os detalhes e consultar datas.',
+	stays_link_label: 'Ver todas as hospedagens',
+	availability_note: 'Disponibilidade sujeita a confirmação. Consulte pelo WhatsApp.',
+	getting_title: 'Como chegar',
+	getting_text:
+		'De Paraty, siga pela BR-101 no sentido Ubatuba até a entrada do Condomínio Laranjeiras. A partir dali, o caminho continua a pé ou de barco.',
+	getting_map_label: 'Abrir no mapa',
+	getting_map_url: 'https://www.google.com/maps/search/?api=1&query=Praia+do+Sono+Paraty+RJ',
+	routes: [
+		{
+			title: 'Trilha da Vila Oratório',
+			text: 'Uma trilha moderada, que leva de 1 a 1:30 horas, ideal para os amantes da aventura e natureza.',
+		},
+		{
+			title: 'Barco da Vila Oratório',
+			text: 'Para quem prefere uma viagem mais tranquila, é possível chegar à Praia do Sono de barco. O trajeto dura cerca de 10 minutos.',
+		},
+	],
+	tips_eyebrow: 'Recomendações',
+	tips_title: 'Dicas Essencias para o Praia do Sono',
+	tips: [
+		{
+			icon: 'boat',
+			title: 'Chegada Tranquila',
+			text: 'Se você prefere evitar a trilha, o barco é uma excelente opção. Chegue rápido e sem esforço, aproveitando a vista do mar logo no início da viagem.',
+		},
+		{
+			icon: 'bag',
+			title: 'Traga o Essencial',
+			text: 'A Praia do Sono tem comércios locais, mas recomendamos trazer protetor solar, repelente, lanches e água para maior qualidade.',
+		},
+		{
+			icon: 'leaf',
+			title: 'Viva a Natureza',
+			text: 'Aproveite para fazer trilhas, praticar esportes aquáticos ou simplesmente relaxar na areia branca. Este é um local para desacelerar e se reconectar com a natureza.',
+		},
+		{
+			icon: 'wifi',
+			title: 'Físico Conectado',
+			text: 'Não se preocupe com a conectividade. Nossas casas e chalés possuem Wi-Fi, ideal para quem precisa gerenciar contato ou trabalho à distância.',
+		},
+	],
+});
+
+if (created.stays.has('name')) await api('POST', '/items/stays', [
+	{
+		sort: 1,
+		name: 'Chalé Coral',
+		kind: 'Chalé',
+		image: await image('stays/chale-coral.webp', 'Chalé Coral'),
+		image_alt: 'Varanda do Chalé Coral com rede azul, mesa de madeira e vista para a areia, as amendoeiras e o mar',
+		summary: 'Varanda aberta para a areia, com rede e mesa, de frente para o mar e à sombra das amendoeiras.',
+		features: ['Varanda voltada para o mar', 'Rede na varanda', 'Mesa externa', 'Sombra de amendoeiras'],
+	},
+	{
+		sort: 2,
+		name: 'Chalé da Barra',
+		kind: 'Chalé',
+		image: await image('stays/chale-da-barra.webp', 'Chalé da Barra'),
+		image_alt: 'Vista da janela do Chalé da Barra: rede laranja, amendoeiras e o mar ao fundo',
+		summary: 'Da janela, a rede, as amendoeiras e o mar logo à frente.',
+		features: ['Vista para o mar', 'Rede na varanda', 'Amendoeiras em frente'],
+	},
+	{
+		sort: 3,
+		name: 'Casa Marinheiro',
+		kind: 'Casa',
+		image: await image('stays/casa-marinheiro.webp', 'Casa Marinheiro'),
+		image_alt:
+			'Varanda coberta da Casa Marinheiro com rede branca, banco de madeira, mesa e churrasqueira junto a parede verde',
+		summary: 'Casa com varanda coberta, rede, churrasqueira e mesa para refeições ao ar livre, cercada de verde.',
+		features: ['Varanda coberta com rede', 'Churrasqueira', 'Mesa para refeições externas', 'Jardim ao redor'],
+	},
+]);
+
+console.log('done');

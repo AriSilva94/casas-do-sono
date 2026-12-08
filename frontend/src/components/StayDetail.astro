@@ -1,0 +1,666 @@
+---
+import { editAttr, type Home, type Site } from '../lib/directus';
+
+interface Props {
+	home: Home;
+	site: Site;
+}
+
+const { home, site } = Astro.props;
+const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fields, mode);
+
+const labels = {
+	message: site.whatsapp_message,
+	hintCheckin: home.hint_checkin,
+	hintCheckout: home.hint_checkout,
+	dates: home.dates_label,
+	datesEmpty: home.dates_empty_text,
+	datesCheckout: home.dates_checkout_text,
+	night: home.night_singular,
+	nights: home.night_plural,
+	consult: home.consult_availability_label,
+	consultDates: home.consult_dates_label,
+};
+---
+
+<dialog id="stay-detail" class="detail" data-whatsapp={site.whatsapp} data-labels={JSON.stringify(labels)}>
+	<div class="layout">
+		<div class="photo">
+			<img data-detail-img alt="" />
+		</div>
+		<div class="panel" data-detail-panel>
+			<header class="intro">
+				<div class="title">
+					<p class="kicker">
+						<span data-detail-kind></span> · <span data-directus={edit('detail_place')}>{home.detail_place}</span>
+					</p>
+					<h2 data-detail-name></h2>
+				</div>
+				<p class="summary" data-detail-summary></p>
+			</header>
+			<dl class="facts">
+				<div class="fact">
+					<dt data-directus={edit('detail_capacity_label,capacity_template,capacity_empty', 'drawer')}>
+						{home.detail_capacity_label}
+					</dt>
+					<dd data-detail-capacity></dd>
+				</div>
+				<div class="fact">
+					<dt data-directus={edit('detail_features_label')}>{home.detail_features_label}</dt>
+					<dd class="features" data-detail-features></dd>
+				</div>
+			</dl>
+
+			<section class="availability" aria-label={home.availability_title}>
+				<div class="calendar" data-calendar>
+					<div class="cal-head">
+						<div class="cal-intro">
+							<p class="kicker" data-directus={edit('availability_title')}>{home.availability_title}</p>
+							<p
+								class="cal-hint"
+								aria-live="polite"
+								data-cal-hint
+								data-directus={edit('hint_checkin,hint_checkout,night_singular,night_plural', 'drawer')}
+							>
+							</p>
+						</div>
+						<div class="cal-nav">
+							<button type="button" class="cal-step" data-cal-prev aria-label="Mês anterior">←</button>
+							<button type="button" class="cal-step" data-cal-next aria-label="Próximo mês">→</button>
+						</div>
+					</div>
+					<div class="cal-months" data-cal-months></div>
+					<div class="cal-legend">
+						<span class="legend-item">
+							<span class="dot dot-free"></span>
+							<span data-directus={edit('legend_available')}>{home.legend_available}</span>
+						</span>
+						<span class="legend-item">
+							<span class="dot dot-booked"></span>
+							<span data-directus={edit('legend_unavailable')}>{home.legend_unavailable}</span>
+						</span>
+						<span class="cal-note" data-directus={edit('availability_note')}>{home.availability_note}</span>
+					</div>
+				</div>
+				<div class="booking">
+					<div class="booking-text">
+						<span class="booking-label" data-range-label data-directus={edit('dates_label')}></span>
+						<span
+							class="booking-value"
+							data-range-value
+							data-directus={edit('dates_empty_text,dates_checkout_text', 'drawer')}
+						>
+						</span>
+					</div>
+					<div class="booking-actions">
+						<button
+							type="button"
+							class="btn btn-outline clear"
+							data-range-clear
+							data-directus={edit('clear_label')}
+							hidden
+						>
+							{home.clear_label}
+						</button>
+						<a
+							class="btn btn-solid consult"
+							data-range-consult
+							data-directus={edit('consult_availability_label,consult_dates_label', 'drawer')}
+							target="_blank"
+							rel="noopener"
+						>
+						</a>
+					</div>
+				</div>
+			</section>
+		</div>
+	</div>
+	<button type="button" class="close" data-detail-close aria-label="Fechar" autofocus>×</button>
+</dialog>
+
+<style>
+	.detail {
+		position: fixed;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: var(--sand);
+		color: var(--ink);
+		overflow: auto;
+		z-index: 60;
+	}
+
+	.layout {
+		min-height: 100%;
+		display: grid;
+	}
+
+	.photo {
+		position: relative;
+		min-height: clamp(280px, 56svh, 100svh);
+		background: #d8c8aa;
+	}
+
+	@media (min-width: 900px) {
+		.layout {
+			grid-template-columns: minmax(0, 1fr) min(55%, 900px);
+		}
+
+		.photo {
+			position: sticky;
+			top: 0;
+			height: 100svh;
+			align-self: start;
+		}
+	}
+
+	.photo img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.panel {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: clamp(20px, 2.4vw, 28px);
+		padding: clamp(28px, 4vw, 56px) clamp(16px, 4vw, 64px) clamp(32px, 4vw, 56px);
+	}
+
+	.intro {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: 16px 32px;
+	}
+
+	.title {
+		flex: 1 1 260px;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	h2 {
+		margin: 0;
+		font-family: var(--serif);
+		font-weight: 400;
+		font-size: clamp(40px, min(4.6vw, 8svh), 72px);
+		line-height: 0.92;
+		letter-spacing: -0.03em;
+	}
+
+	.summary {
+		flex: 1 1 260px;
+		margin: 0;
+		font-size: 16px;
+		line-height: 1.5;
+		color: var(--ink-soft);
+		max-width: 60ch;
+		text-wrap: pretty;
+	}
+
+	.facts {
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: clamp(20px, 3vw, 40px);
+	}
+
+	.fact {
+		flex: 1 1 auto;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 12px 0 14px;
+		border-top: 1px solid var(--line);
+	}
+
+	.fact:last-child {
+		flex: 999 1 320px;
+	}
+
+	dt {
+		font-size: 14px;
+		color: var(--ink-soft);
+	}
+
+	dd {
+		margin: 0;
+		font-size: 15px;
+	}
+
+	.features {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+		gap: 4px 24px;
+	}
+
+	.availability {
+		--cal-day: 42px;
+		--cal-gap: 16px;
+		display: flex;
+		flex-direction: column;
+		gap: var(--cal-gap);
+	}
+
+	.calendar {
+		display: flex;
+		flex-direction: column;
+		gap: var(--cal-gap);
+		width: 100%;
+	}
+
+	@media (min-width: 900px) {
+		.panel {
+			gap: clamp(16px, 2.6svh, 28px);
+			padding-block: clamp(20px, 5svh, 56px);
+		}
+
+		.intro {
+			padding-right: 40px;
+		}
+
+		.availability {
+			--cal-day: clamp(28px, calc((73svh - 400px) / 6), 42px);
+			--cal-gap: clamp(10px, 1.8svh, 16px);
+		}
+	}
+
+	.cal-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.cal-intro {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.cal-hint {
+		margin: 0;
+		font-size: 14px;
+		color: var(--ink-soft);
+	}
+
+	.cal-nav {
+		display: flex;
+		gap: 8px;
+	}
+
+	.cal-step {
+		width: 44px;
+		height: 44px;
+		border-radius: 999px;
+		border: 1px solid var(--line);
+		background: transparent;
+		color: var(--ink);
+		font-size: 16px;
+		cursor: pointer;
+	}
+
+	.cal-step:disabled {
+		opacity: 0.35;
+	}
+
+	.cal-months {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+		gap: clamp(20px, 3vw, 40px);
+	}
+
+	.cal-legend {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 20px;
+		font-size: 13px;
+		color: var(--ink-soft);
+	}
+
+	.legend-item {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.dot {
+		width: 10px;
+		height: 10px;
+		border-radius: 999px;
+	}
+
+	.dot-free {
+		background: var(--teal);
+	}
+
+	.dot-booked {
+		background: #8a7a5e;
+	}
+
+	.cal-note {
+		margin-left: auto;
+		font-size: 12px;
+		color: #5e6762;
+	}
+
+	.booking {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px 20px;
+		padding: 14px 0;
+		border-top: 1px solid var(--line);
+		position: sticky;
+		bottom: 0;
+		background: var(--sand);
+	}
+
+	.booking-text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.booking-label {
+		font-size: 13px;
+		color: var(--ink-soft);
+	}
+
+	.booking-value {
+		font-size: 17px;
+		font-weight: 600;
+	}
+
+	.booking-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+
+	.clear {
+		padding: 11px 18px;
+	}
+
+	.consult {
+		padding: 11px 21px;
+	}
+
+	.close {
+		position: fixed;
+		top: clamp(12px, 2vw, 18px);
+		right: var(--gutter);
+		z-index: 2;
+		width: 48px;
+		height: 48px;
+		border-radius: 999px;
+		border: 0;
+		background: var(--paper);
+		color: var(--ink);
+		font-size: 22px;
+		cursor: pointer;
+	}
+</style>
+
+<style is:global>
+	.calendar .cal-month {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		min-width: 0;
+	}
+
+	.calendar .cal-title {
+		margin: 0;
+		font-family: var(--serif);
+		font-size: 26px;
+		line-height: 1;
+	}
+
+	.calendar .cal-grid {
+		display: grid;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		grid-template-rows: auto repeat(6, var(--cal-day));
+		row-gap: 2px;
+	}
+
+	.calendar .cal-weekday {
+		padding: 6px 0;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--ink-soft);
+		text-align: center;
+	}
+
+	.calendar .cal-day {
+		height: var(--cal-day);
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 500;
+		cursor: pointer;
+	}
+
+	.calendar .cal-day:disabled {
+		cursor: default;
+	}
+
+	.calendar .cal-day:enabled:not(.is-selected) {
+		color: var(--teal);
+		font-weight: 600;
+	}
+
+	.calendar .cal-day.is-out:enabled {
+		color: #8a7a5e;
+		font-weight: 500;
+	}
+
+	.calendar .is-past {
+		color: #b5aa94;
+	}
+
+	.calendar .is-booked {
+		color: #8a7a5e;
+		text-decoration: line-through;
+	}
+
+	.calendar .is-range {
+		background: var(--mist);
+		border-radius: 0;
+	}
+
+	.calendar .is-hover {
+		background: var(--mist);
+	}
+
+	.calendar .is-selected {
+		background: var(--ink);
+		color: var(--paper);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.calendar .is-range-start {
+		border-radius: 999px 0 0 999px;
+	}
+
+	.calendar .is-range-end {
+		border-radius: 0 999px 999px 0;
+	}
+</style>
+
+<script>
+	import { consultUrl } from '../lib/consult';
+	import { nightsBetween, parseIso } from '../lib/dates';
+	import { createCalendar } from '../scripts/calendar';
+
+	interface StayData {
+		id: number;
+		name: string;
+		kind: string;
+		alt: string;
+		summary: string;
+		features: string[];
+		capacityText: string;
+		booked: string[];
+	}
+
+	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const inStudio = window.self !== window.top;
+	const dialog = document.getElementById('stay-detail') as HTMLDialogElement;
+	const labels: Record<string, string> = JSON.parse(dialog.dataset.labels!);
+	const nightsText = (count: number) => `${count} ${count === 1 ? labels.night : labels.nights}`;
+	const part = <T extends HTMLElement = HTMLElement>(name: string) => dialog.querySelector<T>(`[data-${name}]`)!;
+
+	const panel = part('detail-panel');
+	const image = part<HTMLImageElement>('detail-img');
+	const rangeLabel = part('range-label');
+	const rangeValue = part('range-value');
+	const clearButton = part<HTMLButtonElement>('range-clear');
+	const consultLink = part<HTMLAnchorElement>('range-consult');
+
+	let stay: StayData | null = null;
+	let origin: HTMLElement | null = null;
+	let closing = false;
+
+	const shortDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' });
+	const formatDay = (iso: string) => shortDate.format(parseIso(iso)).replace('.', '');
+
+	function showRange(start: string | null, end: string | null) {
+		const complete = !!start && !!end;
+		const nights = complete ? nightsBetween(start, end) : 0;
+		rangeLabel.textContent = complete ? nightsText(nights) : labels.dates;
+		rangeValue.textContent = complete
+			? `${formatDay(start)} → ${formatDay(end)}`
+			: start
+				? labels.datesCheckout
+				: labels.datesEmpty;
+		clearButton.hidden = !start;
+		consultLink.href = consultUrl(
+			dialog.dataset.whatsapp!,
+			labels.message,
+			stay?.name,
+			complete ? start : null,
+			complete ? end : null,
+		);
+		consultLink.textContent = complete ? labels.consultDates : labels.consult;
+	}
+
+	const calendar = createCalendar(part('calendar'), showRange, {
+		checkin: labels.hintCheckin,
+		checkout: labels.hintCheckout,
+		nights: nightsText,
+	});
+	clearButton.addEventListener('click', () => calendar.clear());
+
+	function insetFor(rect: DOMRect) {
+		const right = window.innerWidth - rect.right;
+		const bottom = window.innerHeight - rect.bottom;
+		return `inset(${rect.top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${rect.left.toFixed(1)}px round 4px)`;
+	}
+
+	function open(card: HTMLElement) {
+		const cardImage = card.querySelector('img')!;
+		stay = JSON.parse(card.dataset.stay!) as StayData;
+		origin = cardImage;
+
+		dialog.setAttribute('aria-label', stay.name);
+		image.src = cardImage.currentSrc || cardImage.src;
+		image.alt = stay.alt;
+		part('detail-kind').textContent = stay.kind;
+		part('detail-name').textContent = stay.name;
+		part('detail-summary').textContent = stay.summary;
+		part('detail-capacity').textContent = stay.capacityText;
+		part('detail-features').replaceChildren(
+			...stay.features.map((feature) => {
+				const item = document.createElement('span');
+				item.textContent = feature;
+				return item;
+			}),
+		);
+
+		if (inStudio) {
+			const mark = (name: string, fields: string, mode = 'popover') => {
+				part(name).dataset.directus = `collection:stays;item:${stay!.id};fields:${fields};mode:${mode}`;
+			};
+			mark('detail-img', 'image,image_alt', 'drawer');
+			mark('detail-kind', 'kind');
+			mark('detail-name', 'name');
+			mark('detail-summary', 'summary');
+			mark('detail-capacity', 'capacity');
+			mark('detail-features', 'features', 'drawer');
+			mark('cal-months', 'blocked_weekdays,reservations', 'drawer');
+			dialog.show();
+			document.dispatchEvent(new Event('visual-editing:refresh'));
+		} else {
+			dialog.showModal();
+		}
+		dialog.scrollTop = 0;
+		document.documentElement.style.overflow = 'hidden';
+		calendar.open(stay.booked);
+		showRange(null, null);
+		if (reduced) return;
+
+		dialog.style.transition = 'none';
+		dialog.style.clipPath = insetFor(cardImage.getBoundingClientRect());
+		dialog.style.opacity = '0';
+		panel.style.transition = 'none';
+		panel.style.opacity = '0';
+		panel.style.transform = 'translateY(24px)';
+		dialog.getBoundingClientRect();
+		dialog.style.transition = 'clip-path .8s cubic-bezier(.65,0,.25,1), opacity .28s ease';
+		dialog.style.clipPath = 'inset(0px 0px 0px 0px round 0px)';
+		dialog.style.opacity = '1';
+		panel.style.transition = 'opacity .5s ease .35s, transform .6s cubic-bezier(.2,.7,.2,1) .3s';
+		panel.style.opacity = '1';
+		panel.style.transform = 'none';
+	}
+
+	function close() {
+		if (!dialog.open || closing) return;
+		if (reduced || !origin) return dialog.close();
+
+		closing = true;
+		dialog.scrollTop = 0;
+		panel.style.transition = 'opacity .18s ease, transform .3s ease';
+		panel.style.opacity = '0';
+		panel.style.transform = 'translateY(12px)';
+		dialog.style.transition = 'clip-path .65s cubic-bezier(.65,0,.25,1), opacity .3s ease .35s';
+		dialog.style.clipPath = insetFor(origin.getBoundingClientRect());
+		dialog.style.opacity = '0';
+		setTimeout(() => dialog.close(), 700);
+	}
+
+	dialog.addEventListener('close', () => {
+		closing = false;
+		dialog.removeAttribute('style');
+		panel.removeAttribute('style');
+		document.documentElement.style.overflow = '';
+	});
+	dialog.addEventListener('cancel', (event) => {
+		event.preventDefault();
+		close();
+	});
+	for (const button of dialog.querySelectorAll('[data-detail-close]')) button.addEventListener('click', close);
+	for (const trigger of document.querySelectorAll<HTMLElement>('[data-open-stay]')) {
+		trigger.addEventListener('click', () => open(trigger.closest<HTMLElement>('[data-stay]')!));
+	}
+</script>

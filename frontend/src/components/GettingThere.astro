@@ -1,0 +1,193 @@
+---
+import { editAttr, type Home } from '../lib/directus';
+import Icon from './Icon.astro';
+
+interface Props {
+	home: Home;
+}
+
+const { home } = Astro.props;
+const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fields, mode);
+---
+
+<section id="como-chegar" class="section" aria-labelledby="chegar-title">
+	<div class="wrap top">
+		<div class="lead">
+			<h2 id="chegar-title" data-directus={edit('getting_title')}>{home.getting_title}</h2>
+			<p class="lead-text" data-directus={edit('getting_text')}>{home.getting_text}</p>
+			<a
+				class="text-link"
+				data-directus={edit('getting_map_label,getting_map_url')}
+				href={home.getting_map_url}
+				target="_blank"
+				rel="noopener"
+				>{home.getting_map_label} <span aria-hidden="true">↗</span></a
+			>
+		</div>
+		<div class="routes" data-directus={edit('routes', 'drawer')}>
+			{
+				home.routes.map((route) => (
+					<div class="route">
+						<h3 class="route-title">{route.title}</h3>
+						<p class="route-text">{route.text}</p>
+					</div>
+				))
+			}
+		</div>
+	</div>
+
+	<div class="wrap tips">
+		<div class="tips-head">
+			<p class="eyebrow soft" data-directus={edit('tips_eyebrow')}>{home.tips_eyebrow}</p>
+			<h3 class="tips-title" data-directus={edit('tips_title')}>{home.tips_title}</h3>
+		</div>
+		<div class="tips-grid" data-directus={edit('tips', 'drawer')}>
+			{
+				home.tips.map((tip) => (
+					<div class="tip">
+						<Icon name={tip.icon} class="icon" />
+						<h4>{tip.title}</h4>
+						<p class="tip-text">{tip.text}</p>
+					</div>
+				))
+			}
+		</div>
+	</div>
+</section>
+
+<style>
+	.section {
+		background: var(--teal);
+		color: var(--paper);
+		padding: var(--section-pad) var(--gutter);
+	}
+
+	.top {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+		gap: clamp(36px, 6vw, 96px);
+	}
+
+	.lead {
+		display: flex;
+		flex-direction: column;
+		gap: 22px;
+	}
+
+	h2 {
+		margin: 0;
+		font-family: var(--serif);
+		font-weight: 400;
+		font-size: clamp(46px, 7vw, 112px);
+		line-height: 0.92;
+		letter-spacing: -0.03em;
+	}
+
+	.lead-text {
+		margin: 0;
+		font-size: 18px;
+		line-height: 1.55;
+		max-width: 440px;
+		color: var(--mist);
+		text-wrap: pretty;
+	}
+
+	.routes {
+		display: flex;
+		flex-direction: column;
+		border-bottom: 1px solid var(--rule-light);
+	}
+
+	.route {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		padding: clamp(22px, 3vw, 32px) 0;
+		border-top: 1px solid var(--rule-light);
+	}
+
+	.route-title {
+		margin: 0;
+		font-family: var(--serif);
+		font-style: italic;
+		font-weight: 400;
+		font-size: clamp(28px, 1.2vw + 22px, 38px);
+		line-height: 1;
+	}
+
+	.route-text {
+		margin: 0;
+		font-size: 17px;
+		line-height: 1.55;
+		color: var(--mist);
+		max-width: 560px;
+		text-wrap: pretty;
+	}
+
+	.tips {
+		margin-top: clamp(72px, 9vw, 128px);
+		display: flex;
+		flex-direction: column;
+		gap: clamp(32px, 4vw, 56px);
+	}
+
+	.tips-head {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	.soft {
+		color: var(--mist);
+	}
+
+	.tips-title {
+		margin: 0;
+		font-family: var(--serif);
+		font-weight: 400;
+		font-size: clamp(36px, 4.6vw, 72px);
+		line-height: 0.95;
+		letter-spacing: -0.02em;
+		text-wrap: balance;
+	}
+
+	.tips-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+		gap: clamp(28px, 3vw, 44px);
+	}
+
+	.tip {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		padding-top: 24px;
+		border-top: 1px solid var(--rule-light);
+	}
+
+	.icon {
+		width: 32px;
+		height: 32px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	h4 {
+		margin: 0;
+		font-family: var(--serif);
+		font-weight: 400;
+		font-size: clamp(26px, 1vw + 20px, 32px);
+		line-height: 1.05;
+	}
+
+	.tip-text {
+		margin: 0;
+		font-size: 16px;
+		line-height: 1.55;
+		color: var(--mist);
+		text-wrap: pretty;
+	}
+</style>

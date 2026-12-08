@@ -1,0 +1,5 @@
+PACOTE CASAS DO SONO
+
+Inclui o vídeo original enviado pelo usuário, 4 imagens JPEG reais extraídas desse vídeo e o prompt para Claude Design.
+
+Atenção: as 4 imagens são frames de areia/mar, NÃO são fotografias de casas ou chalés. Fotos verificadas de imóveis foram localizadas no site oficial, mas o download dos arquivos originais foi bloqueado neste ambiente; por isso NÃO estão incluídas. Nenhuma imagem artificial ou de imóveis de terceiros foi adicionada.
