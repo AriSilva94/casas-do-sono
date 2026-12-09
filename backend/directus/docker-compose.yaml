@@ -4,7 +4,7 @@ services:
     image: postgis/postgis:16-master
     platform: linux/amd64
     volumes:
-      - ./data/database:/var/lib/postgresql/data
+      - ${DB_DATA_PATH:-./data/database}:/var/lib/postgresql/data
     environment:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
@@ -30,7 +30,7 @@ services:
   directus:
     image: directus/directus:12.6.1
     ports:
-      - ${DIRECTUS_PORT}:8055
+      - 127.0.0.1:${DIRECTUS_PORT}:8055
     volumes:
       - ./uploads:/directus/uploads
       - ./extensions:/directus/extensions
