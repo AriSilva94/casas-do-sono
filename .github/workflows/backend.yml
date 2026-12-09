@@ -1,0 +1,77 @@
+name: Backend
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/backend.yml']
+  push:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/backend.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node --check scripts/setup-directus.mjs
+      - run: for file in directus/extensions/*/index.js; do node --check "$file"; done
+      - run: docker compose --env-file .env.example config --quiet
+        working-directory: backend/directus
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      WEBHOOK_URL: ${{ secrets.DOKPLOY_PROD_BACKEND_WEBHOOK_URL }}
+      HEALTHCHECK_URL: ${{ vars.BACKEND_HEALTHCHECK_URL }}
+    steps:
+      - name: Trigger Dokploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$WEBHOOK_URL"
+          if ! webhook_status="$(curl --fail-with-body --retry 3 --retry-all-errors --connect-timeout 10 --max-time 30 --silent --show-error --output /dev/null --write-out '%{http_code}' "$WEBHOOK_URL")"; then
+            echo "O webhook do Dokploy falhou com HTTP $webhook_status."
+            exit 1
+          fi
+          if [[ ! "$webhook_status" =~ ^2[0-9][0-9]$ ]]; then
+            echo "O webhook do Dokploy respondeu HTTP $webhook_status; esperado HTTP 2xx."
+            exit 1
+          fi
+      - name: Verify deployed backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$HEALTHCHECK_URL"
+          url="${HEALTHCHECK_URL%/}/server/ping"
+          sleep 30
+          for attempt in $(seq 1 40); do
+            response="$(curl --silent --show-error --connect-timeout 10 --max-time 15 "$url")" || response=""
+            if [[ "$response" == pong ]]; then
+              echo "Directus disponível (tentativa $attempt/40)."
+              exit 0
+            fi
+            echo "Tentativa $attempt/40: Directus ainda não respondeu."
+            if [[ "$attempt" -lt 40 ]]; then
+              sleep 5
+            fi
+          done
+          echo "::error::O Directus não respondeu em /server/ping após 40 tentativas."
+          exit 1
