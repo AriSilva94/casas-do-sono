@@ -280,6 +280,13 @@ const collections = [
 				display: 'related-values',
 				display_options: { template: '{{name}}' },
 			}),
+			field('stay_image', 'Foto da hospedagem', 'uuid', 'file-image', {
+				special: ['file'],
+				readonly: true,
+				width: 'half',
+				display: 'image',
+				note: 'Vem da hospedagem automaticamente.',
+			}),
 			field(
 				'status',
 				'Situação',
@@ -382,6 +389,16 @@ if (created.reservations.has('stay')) {
 		else await api('DELETE', '/fields/stays/blocked_periods');
 		console.log(`stays.blocked_periods: migrated to reservations and ${refused ? 'hidden' : 'removed'}`);
 	}
+}
+
+if (created.reservations.has('stay_image')) {
+	for (const stay of await api('GET', '/items/stays?fields=id,image&limit=-1')) {
+		await api('PATCH', '/items/reservations', {
+			query: { filter: { stay: { _eq: stay.id } }, limit: -1 },
+			data: { stay_image: stay.image },
+		});
+	}
+	console.log('reservations.stay_image: filled from stays');
 }
 
 
