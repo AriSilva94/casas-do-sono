@@ -30,7 +30,8 @@ export default ({ schedule }, { services, getSchema, database, logger }) => {
 		try {
 			events = await fetchCalendar(stay.ical_airbnb_url, FETCH_TIMEOUT_MS);
 		} catch (error) {
-			await saveStatus(stay, `Não foi possível ler o Airbnb (${formatDateTime(new Date())}): ${error.message}`);
+			const standing = (stay.ical_sync_status ?? '').split('\n').filter((line) => line.startsWith('Conflito:'));
+			await saveStatus(stay, [`Não foi possível ler o Airbnb (${formatDateTime(new Date())}): ${error.message}`, ...standing].join('\n'));
 			return;
 		}
 
@@ -55,6 +56,12 @@ export default ({ schedule }, { services, getSchema, database, logger }) => {
 		};
 		const conflict = (item) => (message) => `Conflito: reserva do Airbnb de ${formatDay(item.check_in)} a ${formatDay(item.check_out)} — ${message}`;
 
+		for (const id of plan.cancel) {
+			await write(
+				() => reservationsService.updateOne(id, { status: 'cancelled' }),
+				(message) => `Erro ao cancelar reserva ${id}: ${message}`,
+			);
+		}
 		for (const item of plan.create) {
 			await write(
 				() => reservationsService.createOne({ stay: stay.id, status: 'confirmed', source: 'airbnb', guest_name: 'Airbnb', ...item }),
@@ -69,12 +76,6 @@ export default ({ schedule }, { services, getSchema, database, logger }) => {
 			await write(
 				() => reservationsService.updateOne(item.id, { source: 'airbnb', external_uid: item.external_uid }),
 				(message) => `Erro ao vincular reserva ${item.id}: ${message}`,
-			);
-		}
-		for (const id of plan.cancel) {
-			await write(
-				() => reservationsService.updateOne(id, { status: 'cancelled' }),
-				(message) => `Erro ao cancelar reserva ${id}: ${message}`,
 			);
 		}
 		return problems;
@@ -100,13 +101,17 @@ export default ({ schedule }, { services, getSchema, database, logger }) => {
 		const notifications = new services.NotificationsService({ schema: await getSchema(), knex: database });
 		for (const owner of owners) {
 			for (const line of lines) {
-				await notifications.createOne({
-					recipient: owner.id,
-					subject: `Conflito de reserva no Airbnb — ${stay.name}`,
-					message: line,
-					collection: 'stays',
-					item: String(stay.id),
-				});
+				try {
+					await notifications.createOne({
+						recipient: owner.id,
+						subject: `Conflito de reserva no Airbnb — ${stay.name}`,
+						message: line,
+						collection: 'stays',
+						item: String(stay.id),
+					});
+				} catch (error) {
+					logger.error(`airbnb-sync: notification for stay ${stay.id}: ${error.message}`);
+				}
 			}
 		}
 	}
