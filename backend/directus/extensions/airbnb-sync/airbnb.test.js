@@ -35,3 +35,9 @@ test('accepts only airbnb ical export links', () => {
 	assert.equal(listingId('https://www.airbnb.com/rooms/9'), null);
 	assert.equal(listingId('não é url'), null);
 });
+
+test('rejects lookalike hosts, ports and credentials', () => {
+	assert.equal(listingId('https://airbnb.xyz/calendar/ical/9.ics'), null);
+	assert.equal(listingId('https://airbnb.com:6379/calendar/ical/9.ics'), null);
+	assert.equal(listingId('https://user:pw@airbnb.com/calendar/ical/9.ics'), null);
+});

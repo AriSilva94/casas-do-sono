@@ -1,4 +1,5 @@
-const HOST = /^(www\.)?airbnb\.[a-z]{2,3}(\.[a-z]{2})?$/;
+const HOSTS = ['airbnb.com', 'www.airbnb.com', 'airbnb.com.br', 'www.airbnb.com.br'];
+const MAX_REDIRECTS = 3;
 const PATH = /^\/calendar\/ical\/(\d+)\.ics$/;
 
 export function todayInSaoPaulo(now = new Date()) {
@@ -42,15 +43,20 @@ export function parseCalendar(text) {
 	return events;
 }
 
-export function listingId(url) {
+function parseAirbnbUrl(url, base) {
 	let parsed;
 	try {
-		parsed = new URL(url);
+		parsed = new URL(url, base);
 	} catch {
 		return null;
 	}
-	if (parsed.protocol !== 'https:' || !HOST.test(parsed.hostname)) return null;
-	return parsed.pathname.match(PATH)?.[1] ?? null;
+	if (parsed.protocol !== 'https:' || !HOSTS.includes(parsed.hostname)) return null;
+	if (parsed.port !== '' || parsed.username || parsed.password) return null;
+	return parsed;
+}
+
+export function listingId(url) {
+	return parseAirbnbUrl(url)?.pathname.match(PATH)?.[1] ?? null;
 }
 
 export function hostCalendarUrl(id) {
@@ -58,7 +64,17 @@ export function hostCalendarUrl(id) {
 }
 
 export async function fetchCalendar(url, timeoutMs) {
-	const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-	if (!response.ok) throw new Error(`Airbnb respondeu ${response.status}.`);
-	return parseCalendar(await response.text());
+	let current = url;
+	for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+		const response = await fetch(current, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
+		if (response.status >= 300 && response.status < 400) {
+			const next = parseAirbnbUrl(response.headers.get('location') ?? '', current);
+			if (!next) throw new Error('Redirecionamento do Airbnb para endereço não permitido.');
+			current = next.href;
+			continue;
+		}
+		if (!response.ok) throw new Error(`Airbnb respondeu ${response.status}.`);
+		return parseCalendar(await response.text());
+	}
+	throw new Error('Redirecionamento do Airbnb para endereço não permitido.');
 }
