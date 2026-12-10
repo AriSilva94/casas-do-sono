@@ -265,7 +265,7 @@ const collections = [
 			}),
 			text('airbnb_calendar_url', 'Calendário no Airbnb', { readonly: true }),
 			field('ical_last_read_at', 'Última leitura do Airbnb', 'timestamp', 'datetime', { readonly: true, width: 'half' }),
-			field('ical_synced_at', 'Última alteração recebida', 'timestamp', 'datetime', { readonly: true, width: 'half' }),
+			field('ical_synced_at', 'Última importação do Airbnb', 'timestamp', 'datetime', { readonly: true, width: 'half' }),
 			longText('ical_sync_status', 'Situação da sincronização', { readonly: true }),
 		],
 	},
@@ -454,7 +454,7 @@ if (created.reservations.has('stay_image')) {
 
 
 const publicStayFields = ['id', 'status', 'sort', 'name', 'kind', 'capacity', 'image', 'image_alt', 'summary', 'features', 'blocked_weekdays'];
-const [publicAccess] =await api('GET', '/access?filter[role][_null]=true&filter[user][_null]=true&fields=policy');
+const [publicAccess] = await api('GET', '/access?filter[role][_null]=true&filter[user][_null]=true&fields=policy');
 if (!publicAccess) throw new Error('Public policy not found.');
 
 for (const collection of ['site', 'home', 'stays', 'directus_files']) {

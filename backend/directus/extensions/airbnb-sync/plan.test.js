@@ -55,6 +55,11 @@ test('findClash sees only reservations overlapping the range', () => {
 	assert.equal(findClash(events, '2026-12-20', '2026-12-22'), undefined);
 });
 
+test('keeps reservations whose event is malformed but present', () => {
+	const events = [{ uid: 'a', start: '', end: '', summary: 'Reserved', description: '' }];
+	assert.deepEqual(planSync({ ...base, events, reservations: [imported(5, 'a', '2026-12-27', '2026-12-29')] }), empty);
+});
+
 test('ignores malformed events', () => {
 	const events = [reserved('', '2026-12-27', '2026-12-29'), reserved('x', '2026-12-27', '')];
 	assert.deepEqual(planSync({ ...base, events, reservations: [] }), empty);

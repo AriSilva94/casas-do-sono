@@ -4,6 +4,7 @@ import { findClash, planSync } from './plan.js';
 const FETCH_TIMEOUT_MS = 10000;
 const SAVE_FETCH_TIMEOUT_MS = 5000;
 const RESERVATION_WATCHED_FIELDS = ['stay', 'check_in', 'check_out', 'status'];
+const CLEARED_MARKS = { airbnb_status: null, airbnb_block_url: null };
 
 class InvalidPayload extends Error {
 	name = 'DirectusError';
@@ -15,13 +16,19 @@ class InvalidPayload extends Error {
 export default ({ schedule, filter, action }, { services, getSchema, database, logger, env }) => {
 	let running = false;
 
-	const validateStayLink = (payload) => {
+	const validateStayLink = async (payload, { keys } = {}) => {
 		if (!('ical_airbnb_url' in payload)) return payload;
 		const url = typeof payload.ical_airbnb_url === 'string' ? payload.ical_airbnb_url.trim() : '';
-		if (!url) return { ...payload, ical_airbnb_url: null, airbnb_calendar_url: null };
-		const id = listingId(url);
-		if (!id) throw new InvalidPayload("Cole o link de 'Exportar calendário' do anúncio no Airbnb (termina em .ics).");
-		return { ...payload, ical_airbnb_url: url, airbnb_calendar_url: hostCalendarUrl(id) };
+		const id = url ? listingId(url) : null;
+		if (url && !id) throw new InvalidPayload("Cole o link de 'Exportar calendário' do anúncio no Airbnb (termina em .ics).");
+		const fields = url ? { ical_airbnb_url: url, airbnb_calendar_url: hostCalendarUrl(id) } : { ical_airbnb_url: null, airbnb_calendar_url: null };
+		if (keys) {
+			const current = await database('stays').whereIn('id', keys).select('ical_airbnb_url');
+			if (current.some((stay) => (stay.ical_airbnb_url || null) !== (url || null))) {
+				return { ...payload, ...fields, ical_synced_at: null, ical_sync_status: null };
+			}
+		}
+		return { ...payload, ...fields };
 	};
 
 	filter('stays.items.create', validateStayLink);
@@ -34,25 +41,27 @@ export default ({ schedule, filter, action }, { services, getSchema, database, l
 
 	const checkReservation = async (row, calendars) => {
 		const stayId = row.stay && typeof row.stay === 'object' ? row.stay.id : row.stay;
-		if (!stayId || row.source === 'airbnb' || row.status !== 'confirmed' || !row.check_in || !row.check_out) return null;
+		if (!stayId || row.source === 'airbnb') return null;
+		if (row.status !== 'confirmed') return CLEARED_MARKS;
 		const stay = await database('stays').select('id', 'ical_airbnb_url', 'airbnb_calendar_url', 'ical_sync_status').where('id', stayId).first();
-		if (!stay?.ical_airbnb_url) return null;
+		if (!stay?.ical_airbnb_url) return CLEARED_MARKS;
+		if (!row.check_in || !row.check_out) return null;
 
 		const from = day(row.check_in);
 		const to = day(row.check_out);
 		if (!calendars.has(stay.id)) {
 			try {
 				calendars.set(stay.id, await fetchCalendar(stay.ical_airbnb_url, SAVE_FETCH_TIMEOUT_MS));
-			} catch {
-				calendars.set(stay.id, null);
+			} catch (error) {
+				calendars.set(stay.id, fetchErrorMessage(error));
 			}
 		}
 		const events = calendars.get(stay.id);
-		if (events) {
+		if (Array.isArray(events)) {
 			const clash = findClash(events, from, to);
 			if (clash) throw new InvalidPayload(`Estas datas já foram reservadas no Airbnb (${formatDay(clash.start)} a ${formatDay(clash.end)}).`);
 		} else {
-			const warning = `Não foi possível conferir o Airbnb ao salvar a reserva de ${formatDay(from)} a ${formatDay(to)}.`;
+			const warning = `Não foi possível conferir o Airbnb ao salvar a reserva de ${formatDay(from)} a ${formatDay(to)}: ${events}.`;
 			const lines = (stay.ical_sync_status ?? '').split('\n').filter(Boolean);
 			await database('stays').where('id', stay.id).update({ ical_sync_status: [warning, ...lines].join('\n') });
 		}
@@ -69,8 +78,10 @@ export default ({ schedule, filter, action }, { services, getSchema, database, l
 		if (!RESERVATION_WATCHED_FIELDS.some((field) => field in payload)) return payload;
 		const current = await database('reservations').whereIn('id', keys);
 		const calendars = new Map();
-		let marks = null;
-		for (const row of current) marks = (await checkReservation({ ...row, ...payload }, calendars)) ?? marks;
+		const results = [];
+		for (const row of current) results.push(await checkReservation({ ...row, ...payload }, calendars));
+		const found = results.filter(Boolean);
+		const marks = found.includes(CLEARED_MARKS) ? CLEARED_MARKS : found.at(-1);
 		return marks ? { ...payload, ...marks } : payload;
 	});
 
@@ -99,7 +110,7 @@ export default ({ schedule, filter, action }, { services, getSchema, database, l
 			events = await fetchCalendar(stay.ical_airbnb_url, FETCH_TIMEOUT_MS);
 		} catch (error) {
 			const standing = (stay.ical_sync_status ?? '').split('\n').filter((line) => line.startsWith('Conflito:'));
-			await saveStatus(stay, [`Não foi possível ler o Airbnb (${formatDateTime(new Date())}): ${error.message}`, ...standing].join('\n'));
+			await saveStatus(stay, [`Não foi possível ler o Airbnb (${formatDateTime(new Date())}): ${fetchErrorMessage(error)}`, ...standing].join('\n'));
 			return;
 		}
 
@@ -119,15 +130,18 @@ export default ({ schedule, filter, action }, { services, getSchema, database, l
 			try {
 				await action();
 			} catch (error) {
-				problems.push(conflictLine(error.message));
+				problems.push(conflictLine(error));
 			}
 		};
-		const conflict = (item) => (message) => `Conflito: reserva do Airbnb de ${formatDay(item.check_in)} a ${formatDay(item.check_out)} — ${message}`;
+		const conflict = (item) => (error) =>
+			error.code === 'INVALID_PAYLOAD'
+				? `Conflito: reserva do Airbnb de ${formatDay(item.check_in)} a ${formatDay(item.check_out)} — ${error.message}`
+				: `Erro ao importar reserva do Airbnb de ${formatDay(item.check_in)} a ${formatDay(item.check_out)}: ${error.message}`;
 
 		for (const id of plan.cancel) {
 			await write(
 				() => reservationsService.updateOne(id, { status: 'cancelled' }),
-				(message) => `Erro ao cancelar reserva ${id}: ${message}`,
+				(error) => `Erro ao cancelar reserva ${id}: ${error.message}`,
 			);
 		}
 		for (const item of plan.create) {
@@ -143,7 +157,7 @@ export default ({ schedule, filter, action }, { services, getSchema, database, l
 		for (const item of plan.adopt) {
 			await write(
 				() => reservationsService.updateOne(item.id, { source: 'airbnb', external_uid: item.external_uid }),
-				(message) => `Erro ao vincular reserva ${item.id}: ${message}`,
+				(error) => `Erro ao vincular reserva ${item.id}: ${error.message}`,
 			);
 		}
 		return problems;
@@ -189,6 +203,12 @@ function day(value) {
 	if (typeof value === 'string') return value.slice(0, 10);
 	const pad = (n) => String(n).padStart(2, '0');
 	return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
+function fetchErrorMessage(error) {
+	if (error.name === 'TimeoutError' || error.name === 'AbortError') return 'Airbnb não respondeu a tempo';
+	if (error.name === 'TypeError') return 'Airbnb inacessível';
+	return error.message;
 }
 
 function formatDay(value) {

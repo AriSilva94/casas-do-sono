@@ -2,7 +2,7 @@ const reservedEvents = (events) => events.filter((e) => e.summary === 'Reserved'
 
 export function planSync({ events, reservations, today, firstSync }) {
 	const reserved = reservedEvents(events);
-	const liveUids = new Set(reserved.map((e) => e.uid));
+	const liveUids = new Set(events.filter((e) => e.summary === 'Reserved' && e.uid).map((e) => e.uid));
 	const byUid = new Map(reservations.filter((r) => r.external_uid).map((r) => [r.external_uid, r]));
 	const adoptable = firstSync ? reservations.filter((r) => r.source === 'direct' && r.status === 'confirmed' && !r.external_uid) : [];
 	const plan = { create: [], update: [], adopt: [], cancel: [] };
