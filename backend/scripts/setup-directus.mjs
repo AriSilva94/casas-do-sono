@@ -255,6 +255,18 @@ const collections = [
 					note: 'Só aparece aqui no Directus. O site mostra apenas as datas como indisponíveis.',
 				},
 			},
+			divider('sync_divider', 'Sincronização com o Airbnb'),
+			text('ical_airbnb_url', 'Link do calendário do Airbnb', {
+				note: 'No Airbnb: Calendário > Disponibilidade > Sincronizar calendários > Exportar calendário. Copie o link e cole aqui.',
+			}),
+			text('ical_export_url', 'Link para colar no Airbnb', {
+				readonly: true,
+				note: 'No Airbnb: Calendário > Disponibilidade > Sincronizar calendários > Importar calendário. Cole este link lá.',
+			}),
+			text('airbnb_calendar_url', 'Calendário no Airbnb', { readonly: true }),
+			field('ical_last_read_at', 'Última leitura do Airbnb', 'timestamp', 'datetime', { readonly: true, width: 'half' }),
+			field('ical_synced_at', 'Última alteração recebida', 'timestamp', 'datetime', { readonly: true, width: 'half' }),
+			longText('ical_sync_status', 'Situação da sincronização', { readonly: true }),
 		],
 	},
 	{
@@ -312,6 +324,45 @@ const collections = [
 			field('guests', 'Pessoas', 'integer', 'input', { width: 'half' }),
 			field('amount', 'Valor (R$)', 'decimal', 'input', { width: 'half' }, { numeric_precision: 10, numeric_scale: 2 }),
 			longText('notes', 'Observações'),
+			field(
+				'source',
+				'Origem',
+				'string',
+				'select-dropdown',
+				{
+					readonly: true,
+					width: 'half',
+					options: choices(['direct', 'Direta (site, WhatsApp, manual)'], ['airbnb', 'Airbnb']),
+				},
+				{ default_value: 'direct', is_nullable: false },
+			),
+			text('external_uid', 'Identificador externo', { hidden: true }),
+			field('airbnb_status', 'Airbnb', 'string', 'select-dropdown', {
+				readonly: true,
+				width: 'half',
+				options: choices(['pending', '⚠ Airbnb ainda não sabe'], ['synced', '✓ Airbnb atualizado']),
+			}),
+			text('airbnb_block_url', 'Link para bloquear no Airbnb', { hidden: true }),
+			{
+				field: 'airbnb_block_link',
+				type: 'alias',
+				meta: {
+					interface: 'presentation-links',
+					special: ['alias', 'no-data'],
+					options: {
+						links: [
+							{
+								label: 'Bloquear no Airbnb agora',
+								icon: 'event_busy',
+								type: 'normal',
+								actionType: 'url',
+								url: '{{airbnb_block_url}}',
+							},
+						],
+					},
+					conditions: [{ name: 'Só com aviso pendente', rule: { airbnb_status: { _neq: 'pending' } }, hidden: true }],
+				},
+			},
 		],
 	},
 ];
@@ -402,17 +453,23 @@ if (created.reservations.has('stay_image')) {
 }
 
 
-const [publicAccess] = await api('GET', '/access?filter[role][_null]=true&filter[user][_null]=true&fields=policy');
+const publicStayFields = ['id', 'status', 'sort', 'name', 'kind', 'capacity', 'image', 'image_alt', 'summary', 'features', 'blocked_weekdays'];
+const [publicAccess] =await api('GET', '/access?filter[role][_null]=true&filter[user][_null]=true&fields=policy');
 if (!publicAccess) throw new Error('Public policy not found.');
 
 for (const collection of ['site', 'home', 'stays', 'directus_files']) {
 	const query = `filter[policy][_eq]=${publicAccess.policy}&filter[collection][_eq]=${collection}&filter[action][_eq]=read`;
-	if ((await api('GET', `/permissions?${query}`)).length) continue;
+	const permissionFields = collection === 'stays' ? publicStayFields : ['*'];
+	const [existing] = await api('GET', `/permissions?${query}&fields=id`);
+	if (existing) {
+		if (collection === 'stays') await api('PATCH', `/permissions/${existing.id}`, { fields: permissionFields });
+		continue;
+	}
 	await api('POST', '/permissions', {
 		policy: publicAccess.policy,
 		collection,
 		action: 'read',
-		fields: ['*'],
+		fields: permissionFields,
 	});
 	console.log(`public read: ${collection}`);
 }
@@ -642,5 +699,11 @@ if (created.stays.has('name')) await api('POST', '/items/stays', [
 		features: ['Varanda coberta com rede', 'Churrasqueira', 'Mesa para refeições externas', 'Jardim ao redor'],
 	},
 ]);
+
+const publicUrl = (process.env.PUBLIC_URL ?? url).replace(/\/$/, '');
+for (const stay of await api('GET', '/items/stays?fields=id&filter[ical_export_url][_null]=true&limit=-1')) {
+	await api('PATCH', `/items/stays/${stay.id}`, { ical_export_url: `${publicUrl}/ical/${stay.id}` });
+	console.log(`stays.ical_export_url: filled for ${stay.id}`);
+}
 
 console.log('done');

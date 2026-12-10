@@ -4,7 +4,8 @@
   "private": true,
   "description": "",
   "scripts": {
-    "setup": "node scripts/setup-directus.mjs"
+    "setup": "node scripts/setup-directus.mjs",
+    "test": "node --test \"directus/extensions/**/*.test.js\""
   },
   "directus:template": {
     "name": "Blank",
