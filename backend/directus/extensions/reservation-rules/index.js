@@ -34,15 +34,34 @@ async function check(database, reservation, ignoreIds) {
 	}
 }
 
-export default ({ filter }) => {
+const idOf = (value) => (value && typeof value === 'object' ? value.id : value);
+
+async function stayImage(database, stay) {
+	if (!idOf(stay)) return null;
+	const row = await database('stays').select('image').where('id', idOf(stay)).first();
+	return row?.image ?? null;
+}
+
+export default ({ filter, action }, { services, getSchema }) => {
 	filter('reservations.items.create', async (payload, _meta, { database }) => {
 		await check(database, { status: 'confirmed', ...payload }, []);
-		return payload;
+		return { ...payload, stay_image: await stayImage(database, payload.stay) };
 	});
 
 	filter('reservations.items.update', async (payload, { keys }, { database }) => {
 		const current = await database('reservations').whereIn('id', keys);
 		for (const row of current) await check(database, { ...row, ...payload }, keys);
-		return payload;
+		if (!('stay' in payload)) return payload;
+		return { ...payload, stay_image: await stayImage(database, payload.stay) };
+	});
+
+	action('stays.items.update', async ({ payload, keys }) => {
+		if (!('image' in payload)) return;
+		const reservations = new services.ItemsService('reservations', { schema: await getSchema() });
+		await reservations.updateByQuery(
+			{ filter: { stay: { _in: keys } }, limit: -1 },
+			{ stay_image: idOf(payload.image) ?? null },
+			{ emitEvents: false },
+		);
 	});
 };
