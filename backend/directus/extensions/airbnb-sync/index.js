@@ -1,10 +1,78 @@
-import { fetchCalendar, todayInSaoPaulo } from './airbnb.js';
-import { planSync } from './plan.js';
+import { fetchCalendar, hostCalendarUrl, listingId, todayInSaoPaulo } from './airbnb.js';
+import { findClash, planSync } from './plan.js';
 
 const FETCH_TIMEOUT_MS = 10000;
+const SAVE_FETCH_TIMEOUT_MS = 5000;
+const RESERVATION_WATCHED_FIELDS = ['stay', 'check_in', 'check_out', 'status'];
 
-export default ({ schedule }, { services, getSchema, database, logger }) => {
+class InvalidPayload extends Error {
+	name = 'DirectusError';
+	code = 'INVALID_PAYLOAD';
+	status = 400;
+	extensions = {};
+}
+
+export default ({ schedule, filter, action }, { services, getSchema, database, logger, env }) => {
 	let running = false;
+
+	const validateStayLink = (payload) => {
+		if (!('ical_airbnb_url' in payload)) return payload;
+		const url = typeof payload.ical_airbnb_url === 'string' ? payload.ical_airbnb_url.trim() : '';
+		if (!url) return { ...payload, ical_airbnb_url: null, airbnb_calendar_url: null };
+		const id = listingId(url);
+		if (!id) throw new InvalidPayload("Cole o link de 'Exportar calendário' do anúncio no Airbnb (termina em .ics).");
+		return { ...payload, ical_airbnb_url: url, airbnb_calendar_url: hostCalendarUrl(id) };
+	};
+
+	filter('stays.items.create', validateStayLink);
+	filter('stays.items.update', validateStayLink);
+
+	action('stays.items.create', async ({ key }) => {
+		const base = String(env.PUBLIC_URL ?? '').replace(/\/+$/, '');
+		await database('stays').where('id', key).update({ ical_export_url: `${base}/ical/${key}` });
+	});
+
+	const checkReservation = async (row, calendars) => {
+		const stayId = row.stay && typeof row.stay === 'object' ? row.stay.id : row.stay;
+		if (!stayId || row.source === 'airbnb' || row.status !== 'confirmed' || !row.check_in || !row.check_out) return null;
+		const stay = await database('stays').select('id', 'ical_airbnb_url', 'airbnb_calendar_url', 'ical_sync_status').where('id', stayId).first();
+		if (!stay?.ical_airbnb_url) return null;
+
+		const from = day(row.check_in);
+		const to = day(row.check_out);
+		if (!calendars.has(stay.id)) {
+			try {
+				calendars.set(stay.id, await fetchCalendar(stay.ical_airbnb_url, SAVE_FETCH_TIMEOUT_MS));
+			} catch {
+				calendars.set(stay.id, null);
+			}
+		}
+		const events = calendars.get(stay.id);
+		if (events) {
+			const clash = findClash(events, from, to);
+			if (clash) throw new InvalidPayload(`Estas datas já foram reservadas no Airbnb (${formatDay(clash.start)} a ${formatDay(clash.end)}).`);
+		} else {
+			const warning = `Não foi possível conferir o Airbnb ao salvar a reserva de ${formatDay(from)} a ${formatDay(to)}.`;
+			const lines = (stay.ical_sync_status ?? '').split('\n').filter(Boolean);
+			await database('stays').where('id', stay.id).update({ ical_sync_status: [warning, ...lines].join('\n') });
+		}
+		return { airbnb_status: 'pending', airbnb_block_url: stay.airbnb_calendar_url };
+	};
+
+	filter('reservations.items.create', async (payload) => {
+		if (payload.source === 'airbnb') return payload;
+		const marks = await checkReservation({ status: 'confirmed', ...payload }, new Map());
+		return marks ? { ...payload, ...marks } : payload;
+	});
+
+	filter('reservations.items.update', async (payload, { keys }) => {
+		if (!RESERVATION_WATCHED_FIELDS.some((field) => field in payload)) return payload;
+		const current = await database('reservations').whereIn('id', keys);
+		const calendars = new Map();
+		let marks = null;
+		for (const row of current) marks = (await checkReservation({ ...row, ...payload }, calendars)) ?? marks;
+		return marks ? { ...payload, ...marks } : payload;
+	});
 
 	schedule('*/15 * * * *', async () => {
 		if (running) return;
