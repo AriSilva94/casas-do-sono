@@ -1,5 +1,4 @@
 import { ASSETS_URL, DIRECTUS_URL } from 'astro:env/server';
-import type { Period } from './dates.ts';
 
 export interface ImageFile {
 	id: string;
@@ -92,8 +91,6 @@ export interface Stay {
 	image_alt: string;
 	summary: string;
 	features: string[];
-	blocked_weekdays: string[];
-	blocked_periods: Period[];
 }
 
 const base = DIRECTUS_URL.replace(/\/$/, '');
@@ -121,11 +118,10 @@ const image = (...fields: string[]) =>
 	fields.map((field) => `${field}.id,${field}.filename_disk,${field}.width,${field}.height`).join(',');
 
 export async function getContent() {
-	const [site, home, stays, periods] = await Promise.all([
+	const [site, home, stays] = await Promise.all([
 		read<Site>(`/items/site?fields=*,${image('logo_light', 'logo_dark', 'favicon')}`),
 		read<Home>(`/items/home?fields=*,${image('about_image', 'hero_video')}`),
 		read<Stay[]>(`/items/stays?fields=*,${image('image')}&filter[status][_eq]=published&sort=sort`),
-		read<(Period & { stay: number })[]>('/availability'),
 	]);
 
 	site.footer_links ??= [];
@@ -133,8 +129,6 @@ export async function getContent() {
 	home.tips ??= [];
 	for (const stay of stays) {
 		stay.features ??= [];
-		stay.blocked_weekdays ??= [];
-		stay.blocked_periods = periods.filter((period) => period.stay === stay.id);
 	}
 	return { site, home, stays };
 }
