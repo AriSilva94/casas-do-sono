@@ -7,6 +7,10 @@ interface Props {
 
 const { home } = Astro.props;
 const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fields, mode);
+const photos = [
+	{ file: home.about_image, alt: home.about_image_alt, fields: 'about_image,about_image_alt' },
+	{ file: home.about_image_2, alt: home.about_image_2_alt, fields: 'about_image_2,about_image_2_alt' },
+];
 ---
 
 <section id="sobre" class="about" aria-labelledby="sobre-title">
@@ -16,20 +20,22 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 			<h2 id="sobre-title" data-directus={edit('about_title')}>{home.about_title}</h2>
 			<p class="body" data-directus={edit('about_text')}>{home.about_text}</p>
 		</div>
-		{
-			home.about_image && (
-				<img
-					class="photo"
-					data-directus={edit('about_image,about_image_alt', 'drawer')}
-					src={assetUrl(home.about_image)}
-					alt={home.about_image_alt}
-					width={home.about_image.width}
-					height={home.about_image.height}
-					loading="lazy"
-					decoding="async"
-				/>
-			)
-		}
+		<div class="photos">
+			{
+				photos.map(({ file, alt, fields }) => (
+					<img
+						class="photo"
+						data-directus={edit(fields, 'drawer')}
+						src={assetUrl(file)}
+						alt={alt}
+						width={file?.width}
+						height={file?.height}
+						loading="lazy"
+						decoding="async"
+					/>
+				))
+			}
+		</div>
 	</div>
 </section>
 
@@ -80,11 +86,20 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		text-wrap: pretty;
 	}
 
-	.photo {
+	.photos {
 		flex: 1 1 420px;
 		min-width: 0;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: clamp(8px, 1.6vw, 20px);
+	}
+
+	.photo {
 		width: 100%;
 		height: auto;
+		aspect-ratio: 3 / 4;
+		object-fit: cover;
 		display: block;
+		background: var(--mist);
 	}
 </style>

@@ -68,6 +68,8 @@ export interface Home {
 	about_text: string;
 	about_image: ImageFile | null;
 	about_image_alt: string;
+	about_image_2: ImageFile | null;
+	about_image_2_alt: string;
 	stays_title: string;
 	stays_text: string;
 	stays_link_label: string;
@@ -120,7 +122,7 @@ const image = (...fields: string[]) =>
 export async function getContent() {
 	const [site, home, stays] = await Promise.all([
 		read<Site>(`/items/site?fields=*,${image('logo_light', 'logo_dark', 'favicon')}`),
-		read<Home>(`/items/home?fields=*,${image('about_image', 'hero_video')}`),
+		read<Home>(`/items/home?fields=*,${image('about_image', 'about_image_2', 'hero_video')}`),
 		read<Stay[]>(`/items/stays?fields=*,${image('image')}&filter[status][_eq]=published&sort=sort`),
 	]);
 
