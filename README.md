@@ -17,7 +17,7 @@ Create an admin static token in Directus (User Directory > your user > Token), t
 
 ```sh
 cd backend
-DIRECTUS_URL=http://localhost:8055 SITE_URL=http://localhost:4321 DIRECTUS_TOKEN=<admin static token> npm run setup
+DIRECTUS_URL=http://localhost:8055 SITE_URL=http://localhost:3000 DIRECTUS_TOKEN=<admin static token> npm run setup
 ```
 
 The script is safe to re-run: it only adds what is missing and never rewrites existing content. `SITE_URL` must also be allowed in `CONTENT_SECURITY_POLICY_DIRECTIVES__FRAME_SRC` (`backend/directus/.env`) so the Visual Editor can frame the site.

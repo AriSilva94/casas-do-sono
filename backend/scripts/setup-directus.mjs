@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const url = (process.env.DIRECTUS_URL ?? 'http://localhost:8055').replace(/\/$/, '');
-const siteUrl = (process.env.SITE_URL ?? 'http://localhost:4321').replace(/\/$/, '');
+const siteUrl = (process.env.SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const token = process.env.DIRECTUS_TOKEN;
 if (!token) {
 	console.error('DIRECTUS_TOKEN is required (admin static token: User Directory > your user > Token).');
@@ -58,6 +58,16 @@ const primaryKey = {
 	type: 'integer',
 	meta: { hidden: true, readonly: true, interface: 'input' },
 	schema: { is_primary_key: true, has_auto_increment: true },
+};
+
+const guestName = {
+	title: 'Nome completo do hóspede',
+	note: 'Para um bloqueio (ex.: manutenção), escreva o motivo.',
+};
+
+const statusDisplay = {
+	display: 'labels',
+	display_options: choices(['confirmed', 'Confirmada'], ['cancelled', 'Cancelada']),
 };
 
 const collections = [
@@ -280,6 +290,13 @@ const collections = [
 				display: 'related-values',
 				display_options: { template: '{{name}}' },
 			}),
+			field('stay_image', 'Foto da hospedagem', 'uuid', 'file-image', {
+				special: ['file'],
+				readonly: true,
+				width: 'half',
+				display: 'image',
+				note: 'Vem da hospedagem automaticamente.',
+			}),
 			field(
 				'status',
 				'Situação',
@@ -288,6 +305,7 @@ const collections = [
 				{
 					width: 'half',
 					options: choices(['confirmed', 'Confirmada'], ['cancelled', 'Cancelada (libera as datas)']),
+					...statusDisplay,
 				},
 				{ default_value: 'confirmed', is_nullable: false },
 			),
@@ -297,10 +315,7 @@ const collections = [
 				width: 'half',
 				note: 'O dia de saída fica livre para uma nova entrada.',
 			}),
-			text('guest_name', 'Hóspede ou motivo', {
-				width: 'half',
-				note: 'Nome de quem reservou, ou o motivo do bloqueio (ex.: Manutenção).',
-			}),
+			text('guest_name', guestName.title, { width: 'half', required: true, note: guestName.note }),
 			text('guest_phone', 'Telefone', { width: 'half' }),
 			field('guests', 'Pessoas', 'integer', 'input', { width: 'half' }),
 			field('amount', 'Valor (R$)', 'decimal', 'input', { width: 'half' }, { numeric_precision: 10, numeric_scale: 2 }),
@@ -339,6 +354,13 @@ for (const definition of collections) {
 	console.log(`collection ${collection}: ${added.length} field(s) added`);
 }
 
+if (!created.reservations.has('guest_name')) {
+	await api('PATCH', '/fields/reservations/guest_name', {
+		meta: { required: true, translations: label(guestName.title), note: guestName.note },
+	});
+}
+if (!created.reservations.has('status')) await api('PATCH', '/fields/reservations/status', { meta: statusDisplay });
+
 for (const route of ['/fields/home/back_label', '/fields/home/legend_selected']) {
 	if (!(await exists(route))) continue;
 	await api('DELETE', route);
@@ -352,19 +374,6 @@ if (created.reservations.has('stay')) {
 		related_collection: 'stays',
 		meta: { one_field: 'reservations' },
 		schema: { on_delete: 'SET NULL' },
-	});
-
-	await api('POST', '/presets', {
-		collection: 'reservations',
-		layout: 'calendar',
-		layout_options: {
-			calendar: {
-				template: '{{stay.name}} · {{guest_name}}',
-				startDateField: 'check_in',
-				endDateField: 'check_out',
-				firstDay: 0,
-			},
-		},
 	});
 
 	if (!created.stays.has('name') && (await exists('/fields/stays/blocked_periods'))) {
@@ -382,6 +391,58 @@ if (created.reservations.has('stay')) {
 		else await api('DELETE', '/fields/stays/blocked_periods');
 		console.log(`stays.blocked_periods: migrated to reservations and ${refused ? 'hidden' : 'removed'}`);
 	}
+}
+
+if (created.reservations.has('stay_image')) {
+	for (const stay of await api('GET', '/items/stays?fields=id,image&limit=-1')) {
+		await api('PATCH', '/items/reservations', {
+			query: { filter: { stay: { _eq: stay.id } }, limit: -1 },
+			data: { stay_image: stay.image },
+		});
+	}
+	console.log('reservations.stay_image: filled from stays');
+}
+
+const globalPresets = 'filter[collection][_eq]=reservations&filter[user][_null]=true&filter[role][_null]=true';
+const reservationsTable = {
+	collection: 'reservations',
+	layout: 'tabular',
+	layout_query: {
+		tabular: { fields: ['guest_name', 'stay', 'check_in', 'check_out', 'guests', 'status'], sort: ['check_in'], limit: 50 },
+	},
+};
+const [defaultPreset] = await api('GET', `/presets?${globalPresets}&filter[bookmark][_null]=true&fields=id,layout`);
+if (!defaultPreset) await api('POST', '/presets', reservationsTable);
+else if (defaultPreset.layout === 'calendar') {
+	await api('PATCH', `/presets/${defaultPreset.id}`, reservationsTable);
+	const personal = await api(
+		'GET',
+		'/presets?filter[collection][_eq]=reservations&filter[user][_nnull]=true&filter[bookmark][_null]=true&filter[layout][_eq]=calendar&fields=id',
+	);
+	if (personal.length) await api('DELETE', '/presets', personal.map((preset) => preset.id));
+}
+console.log('reservations: table is the default view');
+
+const cardsBookmark = 'Cartões';
+if (!(await api('GET', `/presets?${globalPresets}&filter[bookmark][_eq]=${encodeURIComponent(cardsBookmark)}&fields=id`)).length) {
+	await api('POST', '/presets', {
+		collection: 'reservations',
+		bookmark: cardsBookmark,
+		icon: 'grid_view',
+		layout: 'cards',
+		layout_query: { cards: { sort: ['check_in'], limit: 50 } },
+		layout_options: {
+			cards: {
+				icon: 'event_available',
+				imageSource: 'stay_image',
+				imageFit: 'crop',
+				title: '{{guest_name}}',
+				subtitle: '{{stay.name}} · {{check_in}} → {{check_out}}',
+				size: 4,
+			},
+		},
+	});
+	console.log(`reservations: "${cardsBookmark}" bookmark created`);
 }
 
 

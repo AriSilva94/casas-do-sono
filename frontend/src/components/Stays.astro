@@ -1,6 +1,5 @@
 ---
 import { consultUrl } from '../lib/consult';
-import { addDays, expandPeriods, expandWeekdays, toIso } from '../lib/dates';
 import { assetUrl, capacityText, editAttr, type Home, type Site, type Stay } from '../lib/directus';
 
 interface Props {
@@ -10,7 +9,6 @@ interface Props {
 }
 
 const { home, site, stays } = Astro.props;
-const windowStart = addDays(toIso(new Date()), -1);
 const edit = (fields: string) => editAttr('home', home.id, fields);
 const editStay = (stay: Stay, fields?: string, mode?: 'drawer') => editAttr('stays', stay.id, fields, mode);
 ---
@@ -39,7 +37,6 @@ const editStay = (stay: Stay, fields?: string, mode?: 'drawer') => editAttr('sta
 							summary: stay.summary,
 							features: stay.features,
 							capacityText: capacityText(stay, home),
-							booked: [...expandPeriods(stay.blocked_periods), ...expandWeekdays(stay.blocked_weekdays, windowStart, 400)],
 						})}
 					>
 						<button
