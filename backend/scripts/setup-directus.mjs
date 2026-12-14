@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const url = (process.env.DIRECTUS_URL ?? 'http://localhost:8055').replace(/\/$/, '');
-const siteUrl = (process.env.SITE_URL ?? 'http://localhost:4321').replace(/\/$/, '');
+const siteUrl = (process.env.SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const token = process.env.DIRECTUS_TOKEN;
 if (!token) {
 	console.error('DIRECTUS_TOKEN is required (admin static token: User Directory > your user > Token).');
