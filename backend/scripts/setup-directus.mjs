@@ -65,6 +65,11 @@ const guestName = {
 	note: 'Para um bloqueio (ex.: manutenção), escreva o motivo.',
 };
 
+const statusDisplay = {
+	display: 'labels',
+	display_options: choices(['confirmed', 'Confirmada'], ['cancelled', 'Cancelada']),
+};
+
 const collections = [
 	{
 		collection: 'site',
@@ -300,6 +305,7 @@ const collections = [
 				{
 					width: 'half',
 					options: choices(['confirmed', 'Confirmada'], ['cancelled', 'Cancelada (libera as datas)']),
+					...statusDisplay,
 				},
 				{ default_value: 'confirmed', is_nullable: false },
 			),
@@ -353,6 +359,7 @@ if (!created.reservations.has('guest_name')) {
 		meta: { required: true, translations: label(guestName.title), note: guestName.note },
 	});
 }
+if (!created.reservations.has('status')) await api('PATCH', '/fields/reservations/status', { meta: statusDisplay });
 
 for (const route of ['/fields/home/back_label', '/fields/home/legend_selected']) {
 	if (!(await exists(route))) continue;
