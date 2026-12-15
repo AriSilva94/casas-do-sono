@@ -77,6 +77,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 
 	.photo {
 		position: relative;
+		view-transition-name: stay-photo;
 		min-height: clamp(280px, 56svh, 100svh);
 		background: #d8c8aa;
 	}
@@ -103,6 +104,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 	}
 
 	.panel {
+		view-transition-name: stay-panel;
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
@@ -217,6 +219,46 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		font-size: 22px;
 		cursor: pointer;
 	}
+
+	:global(::view-transition-old(stay-photo)),
+	:global(::view-transition-new(stay-photo)) {
+		height: 100%;
+		object-fit: cover;
+	}
+
+	:global(::view-transition-group(stay-photo)) {
+		animation-duration: 0.7s;
+		animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	:global(::view-transition-old(root)),
+	:global(::view-transition-new(root)) {
+		animation-duration: 0.4s;
+	}
+
+	:global(::view-transition-new(stay-panel)) {
+		animation: stay-panel-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+	}
+
+	:global(html[data-morph='close']::view-transition-group(stay-photo)) {
+		animation-duration: 0.5s;
+	}
+
+	:global(html[data-morph='close']::view-transition-old(root)),
+	:global(html[data-morph='close']::view-transition-new(root)) {
+		animation-duration: 0.3s;
+	}
+
+	:global(html[data-morph='close']::view-transition-old(stay-panel)) {
+		animation-duration: 0.18s;
+	}
+
+	@keyframes stay-panel-in {
+		from {
+			opacity: 0;
+			transform: translateY(24px);
+		}
+	}
 </style>
 
 <script>
@@ -237,23 +279,26 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 	const dialog = document.getElementById('stay-detail') as HTMLDialogElement;
 	const part = <T extends HTMLElement = HTMLElement>(name: string) => dialog.querySelector<T>(`[data-${name}]`)!;
 
-	const panel = part('detail-panel');
 	const image = part<HTMLImageElement>('detail-img');
 	const consultLink = part<HTMLAnchorElement>('consult');
 
 	let origin: HTMLElement | null = null;
-	let closing = false;
 
-	function insetFor(rect: DOMRect) {
-		const right = window.innerWidth - rect.right;
-		const bottom = window.innerHeight - rect.bottom;
-		return `inset(${rect.top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${rect.left.toFixed(1)}px round 4px)`;
+	function morph(direction: 'open' | 'close', update: () => void) {
+		if (reduced || !document.startViewTransition) return update();
+		const root = document.documentElement;
+		root.dataset.morph = direction;
+		document.startViewTransition(update).finished.finally(() => {
+			delete root.dataset.morph;
+			if (direction === 'close') origin?.classList.remove('is-morphing');
+		});
 	}
 
-	function open(card: HTMLElement) {
+	async function open(card: HTMLElement) {
 		const cardImage = card.querySelector('img')!;
 		const stay = JSON.parse(card.dataset.stay!) as StayData;
-		origin = cardImage;
+		origin?.classList.remove('is-morphing');
+		origin = card.querySelector<HTMLElement>('.media');
 		consultLink.href = consultUrl(dialog.dataset.whatsapp!, dialog.dataset.message!, stay.name);
 
 		dialog.setAttribute('aria-label', stay.name);
@@ -285,51 +330,32 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 			mark('detail-summary', 'summary');
 			mark('detail-capacity', 'capacity_label,capacity');
 			mark('detail-features', 'features', 'drawer');
-			dialog.show();
-			document.dispatchEvent(new Event('visual-editing:refresh'));
-		} else {
-			dialog.showModal();
 		}
-		dialog.scrollTop = 0;
-		document.documentElement.style.overflow = 'hidden';
-		if (reduced) return;
 
-		dialog.style.transition = 'none';
-		dialog.style.clipPath = insetFor(cardImage.getBoundingClientRect());
-		dialog.style.opacity = '0';
-		panel.style.transition = 'none';
-		panel.style.opacity = '0';
-		panel.style.transform = 'translateY(24px)';
-		dialog.getBoundingClientRect();
-		dialog.style.transition = 'clip-path .8s cubic-bezier(.65,0,.25,1), opacity .28s ease';
-		dialog.style.clipPath = 'inset(0px 0px 0px 0px round 0px)';
-		dialog.style.opacity = '1';
-		panel.style.transition = 'opacity .5s ease .35s, transform .6s cubic-bezier(.2,.7,.2,1) .3s';
-		panel.style.opacity = '1';
-		panel.style.transform = 'none';
+		await image.decode().catch(() => {});
+		origin?.classList.add('is-morphing');
+		morph('open', () => {
+			origin?.classList.remove('is-morphing');
+			if (inStudio) {
+				dialog.show();
+				document.dispatchEvent(new Event('visual-editing:refresh'));
+			} else {
+				dialog.showModal();
+			}
+			dialog.scrollTop = 0;
+			document.documentElement.style.overflow = 'hidden';
+		});
 	}
 
 	function close() {
-		if (!dialog.open || closing) return;
-		if (reduced || !origin) return dialog.close();
-
-		closing = true;
-		dialog.scrollTop = 0;
-		panel.style.transition = 'opacity .18s ease, transform .3s ease';
-		panel.style.opacity = '0';
-		panel.style.transform = 'translateY(12px)';
-		dialog.style.transition = 'clip-path .65s cubic-bezier(.65,0,.25,1), opacity .3s ease .35s';
-		dialog.style.clipPath = insetFor(origin.getBoundingClientRect());
-		dialog.style.opacity = '0';
-		setTimeout(() => dialog.close(), 700);
+		if (!dialog.open) return;
+		morph('close', () => {
+			dialog.close();
+			document.documentElement.style.overflow = '';
+			origin?.classList.add('is-morphing');
+		});
 	}
 
-	dialog.addEventListener('close', () => {
-		closing = false;
-		dialog.removeAttribute('style');
-		panel.removeAttribute('style');
-		document.documentElement.style.overflow = '';
-	});
 	dialog.addEventListener('cancel', (event) => {
 		event.preventDefault();
 		close();
