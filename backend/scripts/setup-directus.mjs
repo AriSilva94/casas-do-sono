@@ -452,6 +452,16 @@ else if (defaultPreset.layout === 'calendar') {
 }
 console.log('reservations: table is the default view');
 
+const staysGlobal = 'filter[collection][_eq]=stays&filter[user][_null]=true&filter[role][_null]=true&filter[bookmark][_null]=true';
+if (!(await api('GET', `/presets?${staysGlobal}&fields=id`)).length) {
+	await api('POST', '/presets', {
+		collection: 'stays',
+		layout: 'tabular',
+		layout_query: { tabular: { fields: ['name', 'kind', 'status'], sort: ['sort'], limit: 50 } },
+	});
+	console.log('stays: table sorted by the site order is the default view');
+}
+
 const cardsBookmark = 'Cartões';
 if (!(await api('GET', `/presets?${globalPresets}&filter[bookmark][_eq]=${encodeURIComponent(cardsBookmark)}&fields=id`)).length) {
 	await api('POST', '/presets', {
@@ -689,7 +699,7 @@ await fill('home', {
 
 if (created.stays.has('name')) await api('POST', '/items/stays', [
 	{
-		sort: 1,
+		sort: 2,
 		name: 'Chalé Coral',
 		kind: 'Chalé',
 		image: await image('stays/chale-coral.webp', 'Chalé Coral'),
@@ -703,7 +713,7 @@ if (created.stays.has('name')) await api('POST', '/items/stays', [
 		],
 	},
 	{
-		sort: 2,
+		sort: 3,
 		name: 'Chalé da Barra',
 		kind: 'Chalé',
 		image: await image('stays/chale-da-barra.webp', 'Chalé da Barra'),
@@ -716,7 +726,7 @@ if (created.stays.has('name')) await api('POST', '/items/stays', [
 		],
 	},
 	{
-		sort: 3,
+		sort: 4,
 		name: 'Casa Marinheiro',
 		kind: 'Casa',
 		image: await image('stays/casa-marinheiro.webp', 'Casa Marinheiro'),
@@ -737,7 +747,7 @@ if (created.stays.has('name')) await api('POST', '/items/stays', [
 		],
 	},
 	{
-		sort: 4,
+		sort: 5,
 		name: 'Casa Laranja',
 		kind: 'Casa',
 		capacity_label: 'Ideal para 10 pessoas',
@@ -759,7 +769,7 @@ if (created.stays.has('name')) await api('POST', '/items/stays', [
 		],
 	},
 	{
-		sort: 5,
+		sort: 6,
 		name: 'Chalé Onda',
 		kind: 'Chalé',
 		capacity_label: 'Ideal para 5 pessoas',
@@ -780,7 +790,7 @@ if (created.stays.has('name')) await api('POST', '/items/stays', [
 		],
 	},
 	{
-		sort: 6,
+		sort: 7,
 		name: 'Chalé Pé na Areia',
 		kind: 'Chalé',
 		capacity_label: 'Ideal para 2 ou 3 pessoas',
@@ -801,7 +811,7 @@ if (created.stays.has('name')) await api('POST', '/items/stays', [
 		],
 	},
 	{
-		sort: 7,
+		sort: 1,
 		name: 'Chalé Morada',
 		kind: 'Chalé',
 		capacity_label: 'Ideal para 2 ou 4 pessoas',
