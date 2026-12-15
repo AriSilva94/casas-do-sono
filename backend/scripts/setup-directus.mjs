@@ -708,7 +708,8 @@ await fill('home', {
 		},
 	],
 	food_title: 'Onde comer',
-	food_text: 'Na praia tem lanchonetes, restaurantes, vendinhas e padaria.',
+	food_text:
+		'Na praia tem lanchonetes, restaurantes, vendinhas e padaria. Dá para almoçar comida caiçara de frente para o mar, tomar um açaí no fim da tarde e garantir o pão do café da manhã sem precisar sair da Praia do Sono.',
 	food_image: () => image('onde-comer.webp', 'Restaurante na Praia do Sono'),
 	food_image_alt: 'Fachada colorida de um restaurante na Praia do Sono, com placas de madeira pintadas à mão',
 	tours_title: 'Passeios de barco',
