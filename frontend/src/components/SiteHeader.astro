@@ -38,7 +38,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('site', site.id, fiel
 <style>
 	.nav {
 		position: fixed;
-		top: 0;
+		top: var(--install-bar, 0px);
 		left: 0;
 		right: 0;
 		z-index: 40;
