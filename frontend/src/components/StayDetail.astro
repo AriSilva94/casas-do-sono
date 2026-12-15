@@ -1,5 +1,6 @@
 ---
 import { editAttr, type Home, type Site } from '../lib/directus';
+import { iconSvg } from '../lib/stay';
 
 interface Props {
 	home: Home;
@@ -30,7 +31,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 					<dt data-directus={edit('detail_capacity_label,capacity_template,capacity_empty', 'drawer')}>
 						{home.detail_capacity_label}
 					</dt>
-					<dd data-detail-capacity></dd>
+					<dd class="item"><Fragment set:html={iconSvg('group')} /><span data-detail-capacity></span></dd>
 				</div>
 				<div class="fact">
 					<dt data-directus={edit('detail_features_label')}>{home.detail_features_label}</dt>
@@ -145,21 +146,15 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 	.facts {
 		margin: 0;
 		display: flex;
-		flex-wrap: wrap;
-		column-gap: clamp(20px, 3vw, 40px);
+		flex-direction: column;
 	}
 
 	.fact {
-		flex: 1 1 auto;
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
-		padding: 12px 0 14px;
+		gap: 10px;
+		padding: 14px 0 16px;
 		border-top: 1px solid var(--line);
-	}
-
-	.fact:last-child {
-		flex: 999 1 320px;
 	}
 
 	dt {
@@ -174,8 +169,22 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 
 	.features {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-		gap: 4px 24px;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+		gap: 12px 28px;
+	}
+
+	.facts :global(.item) {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		line-height: 1.35;
+	}
+
+	.facts :global(.feature-icon) {
+		flex: none;
+		width: 22px;
+		height: 22px;
+		color: var(--teal);
 	}
 
 	@media (min-width: 900px) {
@@ -219,7 +228,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		kind: string;
 		alt: string;
 		summary: string;
-		features: string[];
+		features: { text: string; svg: string }[];
 		capacityText: string;
 	}
 
@@ -255,9 +264,13 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		part('detail-summary').textContent = stay.summary;
 		part('detail-capacity').textContent = stay.capacityText;
 		part('detail-features').replaceChildren(
-			...stay.features.map((feature) => {
+			...stay.features.map(({ text, svg }) => {
 				const item = document.createElement('span');
-				item.textContent = feature;
+				const label = document.createElement('span');
+				item.className = 'item';
+				item.innerHTML = svg;
+				label.textContent = text;
+				item.append(label);
 				return item;
 			}),
 		);

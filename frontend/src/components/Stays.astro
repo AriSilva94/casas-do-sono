@@ -1,7 +1,7 @@
 ---
 import { consultUrl } from '../lib/consult';
 import { assetUrl, editAttr, type Home, type Site, type Stay } from '../lib/directus';
-import { capacityText } from '../lib/stay';
+import { capacityText, iconSvg, normalizeFeatures } from '../lib/stay';
 
 interface Props {
 	home: Home;
@@ -36,7 +36,7 @@ const editStay = (stay: Stay, fields?: string, mode?: 'drawer') => editAttr('sta
 							kind: stay.kind,
 							alt: stay.image_alt,
 							summary: stay.summary,
-							features: stay.features,
+							features: normalizeFeatures(stay.features).map(({ icon, text }) => ({ text, svg: iconSvg(icon) })),
 							capacityText: capacityText(stay, home),
 						})}
 					>
