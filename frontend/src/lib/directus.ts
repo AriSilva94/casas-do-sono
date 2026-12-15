@@ -1,4 +1,5 @@
 import { ASSETS_URL, DIRECTUS_URL } from 'astro:env/server';
+import type { Feature } from './stay.ts';
 
 export interface ImageFile {
 	id: string;
@@ -92,7 +93,8 @@ export interface Stay {
 	image: ImageFile | null;
 	image_alt: string;
 	summary: string;
-	features: string[];
+	capacity_label: string | null;
+	features: (string | Feature)[];
 }
 
 const base = DIRECTUS_URL.replace(/\/$/, '');
@@ -106,9 +108,6 @@ type EditMode = 'popover' | 'drawer' | 'modal';
 
 export const editAttr = (collection: string, item: number, fields?: string, mode: EditMode = 'popover') =>
 	`collection:${collection};item:${item}${fields ? `;fields:${fields}` : ''};mode:${mode}`;
-
-export const capacityText = (stay: Stay, home: Home) =>
-	stay.capacity ? (home.capacity_template ?? '').replace('{n}', String(stay.capacity)) : home.capacity_empty;
 
 async function read<T>(path: string): Promise<T> {
 	const response = await fetch(base + path);
