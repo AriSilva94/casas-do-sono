@@ -69,10 +69,10 @@ const stayFeatures = {
 	],
 };
 
-const guestName = {
-	title: 'Nome completo do hóspede',
-	note: 'Para um bloqueio (ex.: manutenção), escreva o motivo.',
-};
+const guestName = 'Nome completo do hóspede';
+
+const staysReservations = { title: 'Reservas', note: 'Só aparece aqui no Directus.' };
+const reservationsTranslation = { language: 'pt-BR', translation: 'Reservas', singular: 'Reserva', plural: 'Reservas' };
 
 const statusDisplay = {
 	display: 'labels',
@@ -174,21 +174,7 @@ const collections = [
 			text('detail_place', 'Local exibido ao lado do tipo'),
 			text('detail_capacity_label', 'Rótulo da capacidade'),
 			text('detail_features_label', 'Rótulo dos destaques'),
-			divider('calendar_divider', 'Calendário de disponibilidade'),
-			text('availability_title', 'Título'),
-			text('hint_checkin', 'Instrução: escolher entrada'),
-			text('hint_checkout', 'Instrução: escolher saída'),
-			text('legend_available', 'Legenda: disponível'),
-			text('legend_unavailable', 'Legenda: indisponível'),
-			longText('availability_note', 'Aviso abaixo do calendário'),
-			text('dates_label', 'Rótulo das datas'),
-			text('dates_empty_text', 'Texto sem datas escolhidas'),
-			text('dates_checkout_text', 'Texto com só a entrada escolhida'),
-			text('night_singular', 'Palavra para uma noite'),
-			text('night_plural', 'Palavra para várias noites'),
-			text('clear_label', 'Texto do botão de limpar'),
-			text('consult_availability_label', 'Botão de consulta sem datas'),
-			text('consult_dates_label', 'Botão de consulta com datas'),
+			text('consult_availability_label', 'Texto do botão de consulta'),
 			divider('getting_divider', 'Como chegar'),
 			text('getting_title', 'Título'),
 			longText('getting_text', 'Texto'),
@@ -264,29 +250,15 @@ const collections = [
 			text('image_alt', 'Descrição da foto (acessibilidade)'),
 			longText('summary', 'Resumo'),
 			list('features', stayFeatures.title, stayFeatures.fields, stayFeatures.template),
-			divider('availability_divider', 'Disponibilidade'),
-			field('blocked_weekdays', 'Dias da semana indisponíveis', 'json', 'select-multiple-checkbox', {
-				special: ['cast-json'],
-				options: choices(
-					['0', 'Domingo'],
-					['1', 'Segunda'],
-					['2', 'Terça'],
-					['3', 'Quarta'],
-					['4', 'Quinta'],
-					['5', 'Sexta'],
-					['6', 'Sábado'],
-				),
-				note: 'Bloqueados toda semana (ex.: faxina). Ninguém entra nem dorme nesses dias; sair neles pode.',
-			}),
 			{
 				field: 'reservations',
 				type: 'alias',
 				meta: {
 					interface: 'list-o2m',
 					special: ['o2m'],
-					translations: label('Reservas e bloqueios'),
+					translations: label(staysReservations.title),
 					options: { template: '{{check_in}} → {{check_out}} · {{guest_name}}', enableSelect: false },
-					note: 'Só aparece aqui no Directus. O site mostra apenas as datas como indisponíveis.',
+					note: staysReservations.note,
 				},
 			},
 		],
@@ -300,7 +272,7 @@ const collections = [
 			unarchive_value: 'confirmed',
 			display_template: '{{stay.name}} · {{guest_name}}',
 			translations: [
-				{ language: 'pt-BR', translation: 'Reservas e bloqueios', singular: 'Reserva', plural: 'Reservas e bloqueios' },
+				reservationsTranslation,
 			],
 			note: 'Quem ficou em cada hospedagem e quando. Nunca aparece no site.',
 		},
@@ -339,7 +311,7 @@ const collections = [
 				width: 'half',
 				note: 'O dia de saída fica livre para uma nova entrada.',
 			}),
-			text('guest_name', guestName.title, { width: 'half', required: true, note: guestName.note }),
+			text('guest_name', guestName, { width: 'half', required: true }),
 			text('guest_phone', 'Telefone', { width: 'half' }),
 			field('guests', 'Pessoas', 'integer', 'input', { width: 'half' }),
 			field('amount', 'Valor (R$)', 'decimal', 'input', { width: 'half' }, { numeric_precision: 10, numeric_scale: 2 }),
@@ -379,9 +351,15 @@ for (const definition of collections) {
 }
 
 if (!created.reservations.has('guest_name')) {
-	await api('PATCH', '/fields/reservations/guest_name', {
-		meta: { required: true, translations: label(guestName.title), note: guestName.note },
+	await api('PATCH', '/fields/reservations/guest_name', { meta: { required: true, translations: label(guestName), note: null } });
+}
+if (!created.stays.has('reservations')) {
+	await api('PATCH', '/fields/stays/reservations', {
+		meta: { translations: label(staysReservations.title), note: staysReservations.note },
 	});
+}
+if (!created.reservations.has('id')) {
+	await api('PATCH', '/collections/reservations', { meta: { translations: [reservationsTranslation] } });
 }
 if (!created.stays.has('features')) {
 	await api('PATCH', '/fields/stays/features', {
@@ -401,7 +379,30 @@ if (!created.reservations.has('status')) await api('PATCH', '/fields/reservation
 if (!created.stays.has('status')) await api('PATCH', '/fields/stays/status', { meta: stayStatusDisplay });
 if (!created.stays.has('image')) await api('PATCH', '/fields/stays/image', { meta: { display: 'image' } });
 
-for (const route of ['/fields/home/back_label', '/fields/home/legend_selected']) {
+const unusedFields = [
+	'home/back_label',
+	'home/legend_selected',
+	...[
+		'calendar_divider',
+		'availability_title',
+		'hint_checkin',
+		'hint_checkout',
+		'legend_available',
+		'legend_unavailable',
+		'availability_note',
+		'dates_label',
+		'dates_empty_text',
+		'dates_checkout_text',
+		'night_singular',
+		'night_plural',
+		'clear_label',
+		'consult_dates_label',
+	].map((name) => `home/${name}`),
+	'stays/availability_divider',
+	'stays/blocked_weekdays',
+	'stays/blocked_periods',
+];
+for (const route of unusedFields.map((path) => `/fields/${path}`)) {
 	if (!(await exists(route))) continue;
 	await api('DELETE', route);
 	console.log(`${route}: removed`);
@@ -416,21 +417,6 @@ if (created.reservations.has('stay')) {
 		schema: { on_delete: 'SET NULL' },
 	});
 
-	if (!created.stays.has('name') && (await exists('/fields/stays/blocked_periods'))) {
-		let refused = 0;
-		for (const stay of await api('GET', '/items/stays?fields=id,name,blocked_periods&limit=-1')) {
-			for (const { from, to } of stay.blocked_periods ?? []) {
-				if (!from || !to) continue;
-				await api('POST', '/items/reservations', { stay: stay.id, check_in: from, check_out: to }).catch((error) => {
-					refused++;
-					console.warn(`period ${from} → ${to} of "${stay.name}" not migrated: ${error.message}`);
-				});
-			}
-		}
-		if (refused) await api('PATCH', '/fields/stays/blocked_periods', { meta: { hidden: true } });
-		else await api('DELETE', '/fields/stays/blocked_periods');
-		console.log(`stays.blocked_periods: migrated to reservations and ${refused ? 'hidden' : 'removed'}`);
-	}
 }
 
 if (created.reservations.has('stay_image')) {
@@ -636,19 +622,7 @@ await fill('home', {
 	detail_place: 'Praia do Sono',
 	detail_capacity_label: 'Capacidade',
 	detail_features_label: 'Destaques',
-	availability_title: 'Disponibilidade',
-	hint_checkin: 'Escolha a data de entrada',
-	hint_checkout: 'Agora escolha a data de saída',
-	legend_available: 'Disponível',
-	legend_unavailable: 'Indisponível',
-	dates_label: 'Datas',
-	dates_empty_text: 'Escolha entrada e saída no calendário',
-	dates_checkout_text: 'Escolha a data de saída',
-	night_singular: 'noite',
-	night_plural: 'noites',
-	clear_label: 'Limpar',
 	consult_availability_label: 'Consultar disponibilidade',
-	consult_dates_label: 'Consultar estas datas',
 	hero_video: () => upload('praia-do-sono.mp4', 'video/mp4', 'Vídeo da Praia do Sono'),
 	hero_title: 'Casas',
 	hero_title_emphasis: 'do Sono',
@@ -671,7 +645,6 @@ await fill('home', {
 	stays_title: 'Hospedagens',
 	stays_text: 'Três lugares para ficar na Praia do Sono. Escolha uma hospedagem para ver os detalhes e consultar datas.',
 	stays_link_label: 'Ver todas as hospedagens',
-	availability_note: 'Disponibilidade sujeita a confirmação. Consulte pelo WhatsApp.',
 	getting_title: 'Como chegar',
 	getting_text:
 		'De Paraty, siga pela BR-101 no sentido Ubatuba até a entrada do Condomínio Laranjeiras. A partir dali, o caminho continua a pé ou de barco.',

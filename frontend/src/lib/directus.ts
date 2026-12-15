@@ -40,19 +40,7 @@ export interface Home {
 	detail_place: string;
 	detail_capacity_label: string;
 	detail_features_label: string;
-	availability_title: string;
-	hint_checkin: string;
-	hint_checkout: string;
-	legend_available: string;
-	legend_unavailable: string;
-	dates_label: string;
-	dates_empty_text: string;
-	dates_checkout_text: string;
-	night_singular: string;
-	night_plural: string;
-	clear_label: string;
 	consult_availability_label: string;
-	consult_dates_label: string;
 	hero_video: ImageFile | null;
 	hero_title: string;
 	hero_title_emphasis: string;
@@ -74,7 +62,6 @@ export interface Home {
 	stays_title: string;
 	stays_text: string;
 	stays_link_label: string;
-	availability_note: string;
 	getting_title: string;
 	getting_text: string;
 	getting_map_label: string;
