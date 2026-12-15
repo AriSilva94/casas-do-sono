@@ -79,6 +79,11 @@ const statusDisplay = {
 	display_options: choices(['confirmed', 'Confirmada'], ['cancelled', 'Cancelada']),
 };
 
+const stayStatusDisplay = {
+	display: 'labels',
+	display_options: choices(['published', 'Publicada'], ['draft', 'Rascunho']),
+};
+
 const collections = [
 	{
 		collection: 'site',
@@ -234,7 +239,11 @@ const collections = [
 				'Situação',
 				'string',
 				'select-dropdown',
-				{ width: 'half', options: choices(['published', 'Publicada'], ['draft', 'Rascunho (não aparece no site)']) },
+				{
+					width: 'half',
+					options: choices(['published', 'Publicada'], ['draft', 'Rascunho (não aparece no site)']),
+					...stayStatusDisplay,
+				},
 				{ default_value: 'published', is_nullable: false },
 			),
 			field('sort', 'Ordem', 'integer', 'input', { hidden: true }),
@@ -389,6 +398,7 @@ if (!created.stays.has('features')) {
 	}
 }
 if (!created.reservations.has('status')) await api('PATCH', '/fields/reservations/status', { meta: statusDisplay });
+if (!created.stays.has('status')) await api('PATCH', '/fields/stays/status', { meta: stayStatusDisplay });
 
 for (const route of ['/fields/home/back_label', '/fields/home/legend_selected']) {
 	if (!(await exists(route))) continue;
