@@ -260,7 +260,7 @@ const collections = [
 				width: 'half',
 				note: 'Opcional. Se preenchido, aparece no lugar de "Até N pessoas".',
 			}),
-			file('image', 'Foto'),
+			field('image', 'Foto', 'uuid', 'file-image', { special: ['file'], display: 'image' }),
 			text('image_alt', 'Descrição da foto (acessibilidade)'),
 			longText('summary', 'Resumo'),
 			list('features', stayFeatures.title, stayFeatures.fields, stayFeatures.template),
@@ -399,6 +399,7 @@ if (!created.stays.has('features')) {
 }
 if (!created.reservations.has('status')) await api('PATCH', '/fields/reservations/status', { meta: statusDisplay });
 if (!created.stays.has('status')) await api('PATCH', '/fields/stays/status', { meta: stayStatusDisplay });
+if (!created.stays.has('image')) await api('PATCH', '/fields/stays/image', { meta: { display: 'image' } });
 
 for (const route of ['/fields/home/back_label', '/fields/home/legend_selected']) {
 	if (!(await exists(route))) continue;
@@ -467,7 +468,7 @@ if (!(await api('GET', `/presets?${staysGlobal}&fields=id`)).length) {
 	await api('POST', '/presets', {
 		collection: 'stays',
 		layout: 'tabular',
-		layout_query: { tabular: { fields: ['name', 'kind', 'status'], sort: ['sort'], limit: 50 } },
+		layout_query: { tabular: { fields: ['image', 'name', 'kind', 'status'], sort: ['sort'], limit: 50 } },
 	});
 	console.log('stays: table sorted by the site order is the default view');
 }
