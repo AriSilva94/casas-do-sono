@@ -56,7 +56,10 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 
 	<div class="wrap extras">
 		<article class="extra">
-			<h4 data-directus={edit('food_title')}>{home.food_title}</h4>
+			<header class="extra-head">
+				<Icon name="food" class="icon" />
+				<h4 data-directus={edit('food_title')}>{home.food_title}</h4>
+			</header>
 			{
 				home.food_image && (
 					<img
@@ -76,7 +79,10 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 			</div>
 		</article>
 		<article class="extra">
-			<h4 data-directus={edit('tours_title')}>{home.tours_title}</h4>
+			<header class="extra-head">
+				<Icon name="boat" class="icon" />
+				<h4 data-directus={edit('tours_title')}>{home.tours_title}</h4>
+			</header>
 			{
 				home.tours_image && (
 					<img
@@ -243,8 +249,15 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		row-gap: 20px;
 	}
 
-	.extra h4 {
+	.extra-head {
 		align-self: end;
+		display: flex;
+		align-items: center;
+		gap: 14px;
+	}
+
+	.extra-head .icon {
+		flex: none;
 	}
 
 	.extra-body {
