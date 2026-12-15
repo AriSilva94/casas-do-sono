@@ -69,6 +69,15 @@ export interface Home {
 	tips_eyebrow: string;
 	tips_title: string;
 	tips: { title: string; text: string; icon: string }[];
+	food_title: string;
+	food_text: string;
+	food_image: ImageFile | null;
+	food_image_alt: string;
+	tours_title: string;
+	tours_text: string;
+	tours_places: string[] | null;
+	tours_image: ImageFile | null;
+	tours_image_alt: string;
 }
 
 export interface Stay {
@@ -106,7 +115,7 @@ const image = (...fields: string[]) =>
 export async function getContent() {
 	const [site, home, stays] = await Promise.all([
 		read<Site>(`/items/site?fields=*,${image('logo_light', 'logo_dark', 'favicon')}`),
-		read<Home>(`/items/home?fields=*,${image('about_image', 'about_image_2', 'hero_video')}`),
+		read<Home>(`/items/home?fields=*,${image('about_image', 'about_image_2', 'hero_video', 'food_image', 'tours_image')}`),
 		read<Stay[]>(`/items/stays?fields=*,${image('image')}&filter[status][_eq]=published&sort=sort`),
 	]);
 

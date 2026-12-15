@@ -209,6 +209,17 @@ const collections = [
 				],
 				'{{title}}',
 			),
+			divider('food_divider', 'Onde comer'),
+			text('food_title', 'Título'),
+			longText('food_text', 'Texto'),
+			file('food_image', 'Foto'),
+			text('food_image_alt', 'Descrição da foto (acessibilidade)'),
+			divider('tours_divider', 'Passeios de barco'),
+			text('tours_title', 'Título'),
+			longText('tours_text', 'Texto'),
+			field('tours_places', 'Lugares', 'json', 'tags', { special: ['cast-json'], note: 'Digite cada lugar e aperte Enter.' }),
+			file('tours_image', 'Foto'),
+			text('tours_image_alt', 'Descrição da foto (acessibilidade)'),
 		],
 	},
 	{
@@ -696,6 +707,15 @@ await fill('home', {
 			text: 'Não se preocupe com a conectividade. Nossas casas e chalés possuem Wi-Fi, ideal para quem precisa gerenciar contato ou trabalho à distância.',
 		},
 	],
+	food_title: 'Onde comer',
+	food_text: 'Na praia tem lanchonetes, restaurantes, vendinhas e padaria.',
+	food_image: () => image('onde-comer.webp', 'Restaurante na Praia do Sono'),
+	food_image_alt: 'Fachada colorida de um restaurante na Praia do Sono, com placas de madeira pintadas à mão',
+	tours_title: 'Passeios de barco',
+	tours_text: 'Passeios de barco e guia turístico pelas praias da região:',
+	tours_places: ['Antigos', 'Antiguinhos', 'Ponta Negra', 'Galhetas', 'Trindade', 'Cachoeira do Saco Bravo'],
+	tours_image: () => image('passeios-de-barco.webp', 'Passeio de barco'),
+	tours_image_alt: 'Proa de um barco no mar verde, com a serra coberta de mata ao fundo',
 });
 
 if (created.stays.has('name')) await api('POST', '/items/stays', [

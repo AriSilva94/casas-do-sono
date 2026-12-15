@@ -1,5 +1,5 @@
 ---
-import { editAttr, type Home } from '../lib/directus';
+import { assetUrl, editAttr, type Home } from '../lib/directus';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -52,6 +52,48 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 				))
 			}
 		</div>
+	</div>
+
+	<div class="wrap extras">
+		<article class="extra">
+			{
+				home.food_image && (
+					<img
+						class="extra-photo"
+						data-directus={edit('food_image,food_image_alt', 'drawer')}
+						src={assetUrl(home.food_image)}
+						alt={home.food_image_alt}
+						width={home.food_image.width}
+						height={home.food_image.height}
+						loading="lazy"
+						decoding="async"
+					/>
+				)
+			}
+			<h4 data-directus={edit('food_title')}>{home.food_title}</h4>
+			<p class="tip-text" data-directus={edit('food_text')}>{home.food_text}</p>
+		</article>
+		<article class="extra">
+			{
+				home.tours_image && (
+					<img
+						class="extra-photo"
+						data-directus={edit('tours_image,tours_image_alt', 'drawer')}
+						src={assetUrl(home.tours_image)}
+						alt={home.tours_image_alt}
+						width={home.tours_image.width}
+						height={home.tours_image.height}
+						loading="lazy"
+						decoding="async"
+					/>
+				)
+			}
+			<h4 data-directus={edit('tours_title')}>{home.tours_title}</h4>
+			<p class="tip-text" data-directus={edit('tours_text')}>{home.tours_text}</p>
+			<ul class="places" data-directus={edit('tours_places', 'drawer')}>
+				{(home.tours_places ?? []).map((place) => <li>{place}</li>)}
+			</ul>
+		</article>
 	</div>
 </section>
 
@@ -181,6 +223,52 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		font-weight: 400;
 		font-size: clamp(26px, 1vw + 20px, 32px);
 		line-height: 1.05;
+	}
+
+	.extras {
+		margin-top: clamp(72px, 9vw, 128px);
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+		gap: clamp(48px, 6vw, 96px);
+		align-items: start;
+	}
+
+	.extra {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+
+	.extra-photo {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+		border-radius: 4px;
+		background: var(--rule-light);
+		margin-bottom: 8px;
+	}
+
+	@media (min-width: 760px) {
+		.extra:nth-child(2) {
+			margin-top: clamp(48px, 10vw, 160px);
+		}
+	}
+
+	.places {
+		margin: 4px 0 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 24px;
+	}
+
+	.places li {
+		padding: 12px 0;
+		border-top: 1px solid var(--rule-light);
+		font-size: 16px;
+		line-height: 1.4;
 	}
 
 	.tip-text {
