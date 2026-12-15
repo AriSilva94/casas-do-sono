@@ -68,6 +68,11 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		color: var(--ink);
 		overflow: auto;
 		z-index: 60;
+		will-change: clip-path, opacity;
+	}
+
+	.detail::backdrop {
+		background: transparent;
 	}
 
 	.layout {
@@ -304,7 +309,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		dialog.style.transition = 'clip-path .8s cubic-bezier(.65,0,.25,1), opacity .28s ease';
 		dialog.style.clipPath = 'inset(0px 0px 0px 0px round 0px)';
 		dialog.style.opacity = '1';
-		panel.style.transition = 'opacity .5s ease .35s, transform .6s cubic-bezier(.2,.7,.2,1) .3s';
+		panel.style.transition = 'opacity .45s ease .35s, transform .5s cubic-bezier(.2,.7,.2,1) .3s';
 		panel.style.opacity = '1';
 		panel.style.transform = 'none';
 	}
@@ -321,8 +326,11 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		dialog.style.transition = 'clip-path .65s cubic-bezier(.65,0,.25,1), opacity .3s ease .35s';
 		dialog.style.clipPath = insetFor(origin.getBoundingClientRect());
 		dialog.style.opacity = '0';
-		setTimeout(() => dialog.close(), 700);
 	}
+
+	dialog.addEventListener('transitionend', (event) => {
+		if (closing && event.target === dialog && event.propertyName === 'clip-path') dialog.close();
+	});
 
 	dialog.addEventListener('close', () => {
 		closing = false;
