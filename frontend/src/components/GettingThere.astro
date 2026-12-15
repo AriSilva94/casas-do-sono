@@ -56,6 +56,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 
 	<div class="wrap extras">
 		<article class="extra">
+			<h4 data-directus={edit('food_title')}>{home.food_title}</h4>
 			{
 				home.food_image && (
 					<img
@@ -70,10 +71,12 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 					/>
 				)
 			}
-			<h4 data-directus={edit('food_title')}>{home.food_title}</h4>
-			<p class="tip-text" data-directus={edit('food_text')}>{home.food_text}</p>
+			<div class="extra-body">
+				<p class="tip-text" data-directus={edit('food_text')}>{home.food_text}</p>
+			</div>
 		</article>
 		<article class="extra">
+			<h4 data-directus={edit('tours_title')}>{home.tours_title}</h4>
 			{
 				home.tours_image && (
 					<img
@@ -88,11 +91,12 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 					/>
 				)
 			}
-			<h4 data-directus={edit('tours_title')}>{home.tours_title}</h4>
-			<p class="tip-text" data-directus={edit('tours_text')}>{home.tours_text}</p>
-			<ul class="places" data-directus={edit('tours_places', 'drawer')}>
-				{(home.tours_places ?? []).map((place) => <li>{place}</li>)}
-			</ul>
+			<div class="extra-body">
+				<p class="tip-text" data-directus={edit('tours_text')}>{home.tours_text}</p>
+				<ul class="places" data-directus={edit('tours_places', 'drawer')}>
+					{(home.tours_places ?? []).map((place) => <li>{place}</li>)}
+				</ul>
+			</div>
 		</article>
 	</div>
 </section>
@@ -230,10 +234,20 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
 		gap: clamp(48px, 6vw, 96px);
-		align-items: start;
 	}
 
 	.extra {
+		grid-row: span 3;
+		display: grid;
+		grid-template-rows: subgrid;
+		row-gap: 20px;
+	}
+
+	.extra h4 {
+		align-self: end;
+	}
+
+	.extra-body {
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
@@ -246,13 +260,6 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		object-fit: cover;
 		border-radius: 4px;
 		background: var(--rule-light);
-		margin-bottom: 8px;
-	}
-
-	@media (min-width: 760px) {
-		.extra:nth-child(2) {
-			margin-top: clamp(48px, 10vw, 160px);
-		}
 	}
 
 	.places {
