@@ -563,7 +563,10 @@ const moduleBar = [
 
 for (const collection of ['site', 'home']) await api('PATCH', `/collections/${collection}`, { meta: { hidden: true } });
 
-const settings = await api('GET', '/settings?fields=project_name,visual_editor_urls');
+const settings = await api('GET', '/settings?fields=project_name,visual_editor_urls,custom_css');
+
+const hiddenLayouts = '.v-list-item:has([data-icon="view_week"]), .v-list-item:has([data-icon="map"]) { display: none !important; }';
+const customCss = settings.custom_css ?? '';
 
 const editorUrls = settings.visual_editor_urls ?? [];
 if (!editorUrls.some((entry) => entry.url.replace(/\/$/, '') === siteUrl)) editorUrls.push({ url: siteUrl });
@@ -571,6 +574,8 @@ if (!editorUrls.some((entry) => entry.url.replace(/\/$/, '') === siteUrl)) edito
 await api('PATCH', '/settings', {
 	module_bar: moduleBar,
 	visual_editor_urls: editorUrls,
+	...(customCss.includes(hiddenLayouts) ? {} : { custom_css: `${customCss}
+${hiddenLayouts}`.trim() }),
 	...(settings.project_name === 'Directus' ? { project_name: 'Casas do Sono', default_language: 'pt-BR' } : {}),
 });
 console.log(`visual editor: enabled for ${siteUrl}`);
