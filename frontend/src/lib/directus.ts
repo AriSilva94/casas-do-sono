@@ -15,6 +15,10 @@ export interface Site {
 	whatsapp_message: string;
 	nav_stays_label: string;
 	nav_getting_label: string;
+	install_text: string | null;
+	install_button_label: string;
+	install_ios_label: string;
+	install_ios_hint: string;
 	footer_contact_title: string;
 	footer_links_title: string;
 	site_title: string;

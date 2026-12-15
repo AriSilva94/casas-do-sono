@@ -201,7 +201,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 	.toggle {
 		position: absolute;
 		right: var(--gutter);
-		top: clamp(72px, 10svh, 84px);
+		top: calc(clamp(72px, 10svh, 84px) + var(--install-bar, 0px));
 		z-index: 3;
 		display: flex;
 		align-items: center;
@@ -259,7 +259,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		if (reduced) p = p < 0.4 ? 0 : 1;
 		const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
 
-		const navH = nav?.offsetHeight ?? 64;
+		const navH = nav?.getBoundingClientRect().bottom ?? 64;
 		hero.style.setProperty('--nav-h', `${navH}px`);
 
 		const insets = mobile
