@@ -283,7 +283,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 			mark('detail-kind', 'kind');
 			mark('detail-name', 'name');
 			mark('detail-summary', 'summary');
-			mark('detail-capacity', 'capacity');
+			mark('detail-capacity', 'capacity_label,capacity');
 			mark('detail-features', 'features', 'drawer');
 			dialog.show();
 			document.dispatchEvent(new Event('visual-editing:refresh'));

@@ -9,8 +9,8 @@ export interface Feature {
 
 export const normalizeFeatures = (items: (string | Feature)[]): Feature[] =>
 	items
-		.map((item) => (typeof item === 'string' ? { icon: null, text: item } : { icon: item.icon || null, text: item.text ?? '' }))
-		.filter((item) => item.text.trim());
+		.map((item) => (typeof item === 'string' ? { icon: null, text: item } : { icon: item?.icon || null, text: item?.text }))
+		.filter((item): item is Feature => typeof item.text === 'string' && !!item.text.trim());
 
 const require = createRequire(import.meta.url);
 const svgs = new Map<string, string>();

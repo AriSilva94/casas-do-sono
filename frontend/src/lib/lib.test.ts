@@ -51,3 +51,9 @@ test('capacityText prefers the free capacity label', () => {
 	assert.equal(capacityText({ ...stay, capacity_label: 'Ideal para 2 ou 3 pessoas' }, home), 'Ideal para 2 ou 3 pessoas');
 	assert.equal(capacityText({ ...stay, capacity: null, capacity_label: '' }, home), 'Consulte');
 });
+
+test('normalizeFeatures skips malformed items instead of throwing', () => {
+	assert.deepEqual(normalizeFeatures([null, { icon: 'bed', text: 5 }, { icon: 'tv', text: 'TV' }] as never), [
+		{ icon: 'tv', text: 'TV' },
+	]);
+});
