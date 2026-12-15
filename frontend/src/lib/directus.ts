@@ -1,4 +1,5 @@
 import { ASSETS_URL, DIRECTUS_URL } from 'astro:env/server';
+import type { Feature } from './stay.ts';
 
 export interface ImageFile {
 	id: string;
@@ -34,24 +35,11 @@ export interface Site {
 export interface Home {
 	id: number;
 	stay_details_label: string;
-	capacity_template: string;
 	capacity_empty: string;
 	detail_place: string;
 	detail_capacity_label: string;
 	detail_features_label: string;
-	availability_title: string;
-	hint_checkin: string;
-	hint_checkout: string;
-	legend_available: string;
-	legend_unavailable: string;
-	dates_label: string;
-	dates_empty_text: string;
-	dates_checkout_text: string;
-	night_singular: string;
-	night_plural: string;
-	clear_label: string;
 	consult_availability_label: string;
-	consult_dates_label: string;
 	hero_video: ImageFile | null;
 	hero_title: string;
 	hero_title_emphasis: string;
@@ -68,10 +56,11 @@ export interface Home {
 	about_text: string;
 	about_image: ImageFile | null;
 	about_image_alt: string;
+	about_image_2: ImageFile | null;
+	about_image_2_alt: string;
 	stays_title: string;
 	stays_text: string;
 	stays_link_label: string;
-	availability_note: string;
 	getting_title: string;
 	getting_text: string;
 	getting_map_label: string;
@@ -80,17 +69,26 @@ export interface Home {
 	tips_eyebrow: string;
 	tips_title: string;
 	tips: { title: string; text: string; icon: string }[];
+	food_title: string;
+	food_text: string;
+	food_image: ImageFile | null;
+	food_image_alt: string;
+	tours_title: string;
+	tours_text: string;
+	tours_places: string[] | null;
+	tours_image: ImageFile | null;
+	tours_image_alt: string;
 }
 
 export interface Stay {
 	id: number;
 	name: string;
 	kind: string;
-	capacity: number | null;
 	image: ImageFile | null;
 	image_alt: string;
 	summary: string;
-	features: string[];
+	capacity_label: string | null;
+	features: (string | Feature)[];
 }
 
 const base = DIRECTUS_URL.replace(/\/$/, '');
@@ -105,9 +103,6 @@ type EditMode = 'popover' | 'drawer' | 'modal';
 export const editAttr = (collection: string, item: number, fields?: string, mode: EditMode = 'popover') =>
 	`collection:${collection};item:${item}${fields ? `;fields:${fields}` : ''};mode:${mode}`;
 
-export const capacityText = (stay: Stay, home: Home) =>
-	stay.capacity ? (home.capacity_template ?? '').replace('{n}', String(stay.capacity)) : home.capacity_empty;
-
 async function read<T>(path: string): Promise<T> {
 	const response = await fetch(base + path);
 	if (!response.ok) throw new Error(`Directus respondeu ${response.status} em ${path}`);
@@ -120,7 +115,7 @@ const image = (...fields: string[]) =>
 export async function getContent() {
 	const [site, home, stays] = await Promise.all([
 		read<Site>(`/items/site?fields=*,${image('logo_light', 'logo_dark', 'favicon')}`),
-		read<Home>(`/items/home?fields=*,${image('about_image', 'hero_video')}`),
+		read<Home>(`/items/home?fields=*,${image('about_image', 'about_image_2', 'hero_video', 'food_image', 'tours_image')}`),
 		read<Stay[]>(`/items/stays?fields=*,${image('image')}&filter[status][_eq]=published&sort=sort`),
 	]);
 

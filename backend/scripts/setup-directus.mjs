@@ -60,14 +60,33 @@ const primaryKey = {
 	schema: { is_primary_key: true, has_auto_increment: true },
 };
 
-const guestName = {
-	title: 'Nome completo do hóspede',
-	note: 'Para um bloqueio (ex.: manutenção), escreva o motivo.',
+const stayFeatures = {
+	title: 'Itens',
+	template: '{{text}}',
+	fields: [
+		subField('icon', 'Ícone', 'string', 'select-icon'),
+		subField('text', 'Texto', 'string', 'input'),
+	],
 };
+
+const guestName = 'Nome completo do hóspede';
+
+const capacityField = {
+	title: 'Capacidade',
+	note: 'Ex.: até 4 pessoas. Vazio = texto de capacidade não informada (Página inicial).',
+};
+
+const staysReservations = { title: 'Reservas', note: 'Só aparece aqui no Directus.' };
+const reservationsTranslation = { language: 'pt-BR', translation: 'Reservas', singular: 'Reserva', plural: 'Reservas' };
 
 const statusDisplay = {
 	display: 'labels',
 	display_options: choices(['confirmed', 'Confirmada'], ['cancelled', 'Cancelada']),
+};
+
+const stayStatusDisplay = {
+	display: 'labels',
+	display_options: choices(['published', 'Publicada'], ['draft', 'Rascunho']),
 };
 
 const collections = [
@@ -145,34 +164,21 @@ const collections = [
 			text('about_eyebrow', 'Rótulo'),
 			text('about_title', 'Título'),
 			longText('about_text', 'Texto'),
-			file('about_image', 'Foto'),
-			text('about_image_alt', 'Descrição da foto (acessibilidade)'),
+			file('about_image', 'Foto da esquerda'),
+			text('about_image_alt', 'Descrição da foto da esquerda (acessibilidade)'),
+			file('about_image_2', 'Foto da direita'),
+			text('about_image_2_alt', 'Descrição da foto da direita (acessibilidade)'),
 			divider('stays_divider', 'Hospedagens (cabeçalho da seção)'),
 			text('stays_title', 'Título'),
 			longText('stays_text', 'Texto'),
 			text('stays_link_label', 'Texto do link'),
 			text('stay_details_label', 'Texto do botão de detalhes'),
-			text('capacity_template', 'Texto da capacidade', { note: '{n} é trocado pelo número de pessoas.' }),
 			text('capacity_empty', 'Texto quando a capacidade não foi informada'),
 			divider('detail_divider', 'Detalhe da hospedagem'),
 			text('detail_place', 'Local exibido ao lado do tipo'),
 			text('detail_capacity_label', 'Rótulo da capacidade'),
 			text('detail_features_label', 'Rótulo dos destaques'),
-			divider('calendar_divider', 'Calendário de disponibilidade'),
-			text('availability_title', 'Título'),
-			text('hint_checkin', 'Instrução: escolher entrada'),
-			text('hint_checkout', 'Instrução: escolher saída'),
-			text('legend_available', 'Legenda: disponível'),
-			text('legend_unavailable', 'Legenda: indisponível'),
-			longText('availability_note', 'Aviso abaixo do calendário'),
-			text('dates_label', 'Rótulo das datas'),
-			text('dates_empty_text', 'Texto sem datas escolhidas'),
-			text('dates_checkout_text', 'Texto com só a entrada escolhida'),
-			text('night_singular', 'Palavra para uma noite'),
-			text('night_plural', 'Palavra para várias noites'),
-			text('clear_label', 'Texto do botão de limpar'),
-			text('consult_availability_label', 'Botão de consulta sem datas'),
-			text('consult_dates_label', 'Botão de consulta com datas'),
+			text('consult_availability_label', 'Texto do botão de consulta'),
 			divider('getting_divider', 'Como chegar'),
 			text('getting_title', 'Título'),
 			longText('getting_text', 'Texto'),
@@ -198,11 +204,22 @@ const collections = [
 						'Ícone',
 						'string',
 						'select-dropdown',
-						choices(['boat', 'Barco'], ['bag', 'Sacola'], ['leaf', 'Folha'], ['wifi', 'Wi-Fi']),
+						choices(['anchor', 'Âncora'], ['boat', 'Barco'], ['bag', 'Sacola'], ['leaf', 'Folha'], ['wifi', 'Wi-Fi']),
 					),
 				],
 				'{{title}}',
 			),
+			divider('food_divider', 'Onde comer'),
+			text('food_title', 'Título'),
+			longText('food_text', 'Texto'),
+			file('food_image', 'Foto'),
+			text('food_image_alt', 'Descrição da foto (acessibilidade)'),
+			divider('tours_divider', 'Passeios de barco'),
+			text('tours_title', 'Título'),
+			longText('tours_text', 'Texto'),
+			field('tours_places', 'Lugares', 'json', 'tags', { special: ['cast-json'], note: 'Digite cada lugar e aperte Enter.' }),
+			file('tours_image', 'Foto'),
+			text('tours_image_alt', 'Descrição da foto (acessibilidade)'),
 		],
 	},
 	{
@@ -223,7 +240,11 @@ const collections = [
 				'Situação',
 				'string',
 				'select-dropdown',
-				{ width: 'half', options: choices(['published', 'Publicada'], ['draft', 'Rascunho (não aparece no site)']) },
+				{
+					width: 'half',
+					options: choices(['published', 'Publicada'], ['draft', 'Rascunho (não aparece no site)']),
+					...stayStatusDisplay,
+				},
 				{ default_value: 'published', is_nullable: false },
 			),
 			field('sort', 'Ordem', 'integer', 'input', { hidden: true }),
@@ -232,37 +253,20 @@ const collections = [
 				width: 'half',
 				options: { ...choices(['Chalé', 'Chalé'], ['Casa', 'Casa']), allowOther: true },
 			}),
-			field('capacity', 'Capacidade (pessoas)', 'integer', 'input', {
-				width: 'half',
-				note: 'Vazio = texto de capacidade não informada (Página inicial).',
-			}),
-			file('image', 'Foto'),
+			text('capacity_label', capacityField.title, { width: 'half', note: capacityField.note }),
+			field('image', 'Foto', 'uuid', 'file-image', { special: ['file'], display: 'image' }),
 			text('image_alt', 'Descrição da foto (acessibilidade)'),
 			longText('summary', 'Resumo'),
-			field('features', 'Destaques', 'json', 'tags', { special: ['cast-json'] }),
-			divider('availability_divider', 'Disponibilidade'),
-			field('blocked_weekdays', 'Dias da semana indisponíveis', 'json', 'select-multiple-checkbox', {
-				special: ['cast-json'],
-				options: choices(
-					['0', 'Domingo'],
-					['1', 'Segunda'],
-					['2', 'Terça'],
-					['3', 'Quarta'],
-					['4', 'Quinta'],
-					['5', 'Sexta'],
-					['6', 'Sábado'],
-				),
-				note: 'Bloqueados toda semana (ex.: faxina). Ninguém entra nem dorme nesses dias; sair neles pode.',
-			}),
+			list('features', stayFeatures.title, stayFeatures.fields, stayFeatures.template),
 			{
 				field: 'reservations',
 				type: 'alias',
 				meta: {
 					interface: 'list-o2m',
 					special: ['o2m'],
-					translations: label('Reservas e bloqueios'),
+					translations: label(staysReservations.title),
 					options: { template: '{{check_in}} → {{check_out}} · {{guest_name}}', enableSelect: false },
-					note: 'Só aparece aqui no Directus. O site mostra apenas as datas como indisponíveis.',
+					note: staysReservations.note,
 				},
 			},
 		],
@@ -276,7 +280,7 @@ const collections = [
 			unarchive_value: 'confirmed',
 			display_template: '{{stay.name}} · {{guest_name}}',
 			translations: [
-				{ language: 'pt-BR', translation: 'Reservas e bloqueios', singular: 'Reserva', plural: 'Reservas e bloqueios' },
+				reservationsTranslation,
 			],
 			note: 'Quem ficou em cada hospedagem e quando. Nunca aparece no site.',
 		},
@@ -315,7 +319,7 @@ const collections = [
 				width: 'half',
 				note: 'O dia de saída fica livre para uma nova entrada.',
 			}),
-			text('guest_name', guestName.title, { width: 'half', required: true, note: guestName.note }),
+			text('guest_name', guestName, { width: 'half', required: true }),
 			text('guest_phone', 'Telefone', { width: 'half' }),
 			field('guests', 'Pessoas', 'integer', 'input', { width: 'half' }),
 			field('amount', 'Valor (R$)', 'decimal', 'input', { width: 'half' }, { numeric_precision: 10, numeric_scale: 2 }),
@@ -355,13 +359,76 @@ for (const definition of collections) {
 }
 
 if (!created.reservations.has('guest_name')) {
-	await api('PATCH', '/fields/reservations/guest_name', {
-		meta: { required: true, translations: label(guestName.title), note: guestName.note },
+	await api('PATCH', '/fields/reservations/guest_name', { meta: { required: true, translations: label(guestName), note: null } });
+}
+if (!created.stays.has('reservations')) {
+	await api('PATCH', '/fields/stays/reservations', {
+		meta: { translations: label(staysReservations.title), note: staysReservations.note },
 	});
 }
+if (!created.reservations.has('id')) {
+	await api('PATCH', '/collections/reservations', { meta: { translations: [reservationsTranslation] } });
+}
+if (!created.stays.has('features')) {
+	await api('PATCH', '/fields/stays/features', {
+		meta: {
+			interface: 'list',
+			translations: label(stayFeatures.title),
+			options: { fields: stayFeatures.fields, template: stayFeatures.template },
+		},
+	});
+	for (const stay of await api('GET', '/items/stays?fields=id,features&limit=-1')) {
+		if (!(stay.features ?? []).some((item) => typeof item === 'string')) continue;
+		const features = stay.features.map((item) => (typeof item === 'string' ? { icon: null, text: item } : item));
+		await api('PATCH', `/items/stays/${stay.id}`, { features });
+	}
+}
 if (!created.reservations.has('status')) await api('PATCH', '/fields/reservations/status', { meta: statusDisplay });
+if (!created.stays.has('status')) await api('PATCH', '/fields/stays/status', { meta: stayStatusDisplay });
+if (!created.stays.has('image')) await api('PATCH', '/fields/stays/image', { meta: { display: 'image' } });
+const tipsField = collections.find((item) => item.collection === 'home').fields.find((item) => item.field === 'tips');
+if (!created.home.has('tips')) await api('PATCH', '/fields/home/tips', { meta: { options: tipsField.meta.options } });
 
-for (const route of ['/fields/home/back_label', '/fields/home/legend_selected']) {
+if (!created.stays.has('capacity_label')) {
+	await api('PATCH', '/fields/stays/capacity_label', {
+		meta: { translations: label(capacityField.title), note: capacityField.note },
+	});
+}
+if (await exists('/fields/stays/capacity')) {
+	const { capacity_template: template } = await api('GET', '/items/home?fields=capacity_template');
+	for (const stay of await api('GET', '/items/stays?fields=id,capacity,capacity_label&limit=-1')) {
+		if (!stay.capacity || stay.capacity_label?.trim()) continue;
+		await api('PATCH', `/items/stays/${stay.id}`, { capacity_label: (template || 'até {n} pessoas').replace('{n}', stay.capacity) });
+	}
+	console.log('stays.capacity: copied into the capacity text');
+}
+
+const unusedFields = [
+	'home/back_label',
+	'home/legend_selected',
+	...[
+		'calendar_divider',
+		'availability_title',
+		'hint_checkin',
+		'hint_checkout',
+		'legend_available',
+		'legend_unavailable',
+		'availability_note',
+		'dates_label',
+		'dates_empty_text',
+		'dates_checkout_text',
+		'night_singular',
+		'night_plural',
+		'clear_label',
+		'consult_dates_label',
+	].map((name) => `home/${name}`),
+	'home/capacity_template',
+	'stays/capacity',
+	'stays/availability_divider',
+	'stays/blocked_weekdays',
+	'stays/blocked_periods',
+];
+for (const route of unusedFields.map((path) => `/fields/${path}`)) {
 	if (!(await exists(route))) continue;
 	await api('DELETE', route);
 	console.log(`${route}: removed`);
@@ -376,21 +443,6 @@ if (created.reservations.has('stay')) {
 		schema: { on_delete: 'SET NULL' },
 	});
 
-	if (!created.stays.has('name') && (await exists('/fields/stays/blocked_periods'))) {
-		let refused = 0;
-		for (const stay of await api('GET', '/items/stays?fields=id,name,blocked_periods&limit=-1')) {
-			for (const { from, to } of stay.blocked_periods ?? []) {
-				if (!from || !to) continue;
-				await api('POST', '/items/reservations', { stay: stay.id, check_in: from, check_out: to }).catch((error) => {
-					refused++;
-					console.warn(`period ${from} → ${to} of "${stay.name}" not migrated: ${error.message}`);
-				});
-			}
-		}
-		if (refused) await api('PATCH', '/fields/stays/blocked_periods', { meta: { hidden: true } });
-		else await api('DELETE', '/fields/stays/blocked_periods');
-		console.log(`stays.blocked_periods: migrated to reservations and ${refused ? 'hidden' : 'removed'}`);
-	}
 }
 
 if (created.reservations.has('stay_image')) {
@@ -422,6 +474,16 @@ else if (defaultPreset.layout === 'calendar') {
 	if (personal.length) await api('DELETE', '/presets', personal.map((preset) => preset.id));
 }
 console.log('reservations: table is the default view');
+
+const staysGlobal = 'filter[collection][_eq]=stays&filter[user][_null]=true&filter[role][_null]=true&filter[bookmark][_null]=true';
+if (!(await api('GET', `/presets?${staysGlobal}&fields=id`)).length) {
+	await api('POST', '/presets', {
+		collection: 'stays',
+		layout: 'tabular',
+		layout_query: { tabular: { fields: ['image', 'name', 'kind', 'status'], sort: ['sort'], limit: 50 } },
+	});
+	console.log('stays: table sorted by the site order is the default view');
+}
 
 const cardsBookmark = 'Cartões';
 if (!(await api('GET', `/presets?${globalPresets}&filter[bookmark][_eq]=${encodeURIComponent(cardsBookmark)}&fields=id`)).length) {
@@ -513,7 +575,10 @@ const moduleBar = [
 
 for (const collection of ['site', 'home']) await api('PATCH', `/collections/${collection}`, { meta: { hidden: true } });
 
-const settings = await api('GET', '/settings?fields=project_name,visual_editor_urls');
+const settings = await api('GET', '/settings?fields=project_name,visual_editor_urls,custom_css');
+
+const hiddenLayouts = '.v-list-item:has([data-icon="view_week"]), .v-list-item:has([data-icon="map"]) { display: none !important; }';
+const customCss = settings.custom_css ?? '';
 
 const editorUrls = settings.visual_editor_urls ?? [];
 if (!editorUrls.some((entry) => entry.url.replace(/\/$/, '') === siteUrl)) editorUrls.push({ url: siteUrl });
@@ -521,6 +586,8 @@ if (!editorUrls.some((entry) => entry.url.replace(/\/$/, '') === siteUrl)) edito
 await api('PATCH', '/settings', {
 	module_bar: moduleBar,
 	visual_editor_urls: editorUrls,
+	...(customCss.includes(hiddenLayouts) ? {} : { custom_css: `${customCss}
+${hiddenLayouts}`.trim() }),
 	...(settings.project_name === 'Directus' ? { project_name: 'Casas do Sono', default_language: 'pt-BR' } : {}),
 });
 console.log(`visual editor: enabled for ${siteUrl}`);
@@ -576,24 +643,11 @@ await fill('site', {
 
 await fill('home', {
 	stay_details_label: 'Ver detalhes',
-	capacity_template: 'até {n} pessoas',
 	capacity_empty: 'Capacidade a confirmar',
 	detail_place: 'Praia do Sono',
 	detail_capacity_label: 'Capacidade',
 	detail_features_label: 'Destaques',
-	availability_title: 'Disponibilidade',
-	hint_checkin: 'Escolha a data de entrada',
-	hint_checkout: 'Agora escolha a data de saída',
-	legend_available: 'Disponível',
-	legend_unavailable: 'Indisponível',
-	dates_label: 'Datas',
-	dates_empty_text: 'Escolha entrada e saída no calendário',
-	dates_checkout_text: 'Escolha a data de saída',
-	night_singular: 'noite',
-	night_plural: 'noites',
-	clear_label: 'Limpar',
 	consult_availability_label: 'Consultar disponibilidade',
-	consult_dates_label: 'Consultar estas datas',
 	hero_video: () => upload('praia-do-sono.mp4', 'video/mp4', 'Vídeo da Praia do Sono'),
 	hero_title: 'Casas',
 	hero_title_emphasis: 'do Sono',
@@ -609,12 +663,13 @@ await fill('home', {
 	about_eyebrow: 'Sobre nós',
 	about_title: 'Seu portal para o paraíso.',
 	about_text: about,
-	about_image: () => image('sobre.webp', 'Equipe Casas do Sono'),
-	about_image_alt: 'Duas integrantes da equipe Casas do Sono sorrindo à beira do rio, com a mata ao fundo',
+	about_image: () => image('sobre-1.webp', 'Equipe Casas do Sono'),
+	about_image_alt: 'Integrante da equipe Casas do Sono sorrindo junto à janela, com a praia ao fundo',
+	about_image_2: () => image('sobre-2.webp', 'Equipe Casas do Sono'),
+	about_image_2_alt: 'Integrante da equipe Casas do Sono sorrindo em frente às árvores',
 	stays_title: 'Hospedagens',
 	stays_text: 'Três lugares para ficar na Praia do Sono. Escolha uma hospedagem para ver os detalhes e consultar datas.',
 	stays_link_label: 'Ver todas as hospedagens',
-	availability_note: 'Disponibilidade sujeita a confirmação. Consulte pelo WhatsApp.',
 	getting_title: 'Como chegar',
 	getting_text:
 		'De Paraty, siga pela BR-101 no sentido Ubatuba até a entrada do Condomínio Laranjeiras. A partir dali, o caminho continua a pé ou de barco.',
@@ -634,7 +689,7 @@ await fill('home', {
 	tips_title: 'Dicas Essencias para o Praia do Sono',
 	tips: [
 		{
-			icon: 'boat',
+			icon: 'anchor',
 			title: 'Chegada Tranquila',
 			text: 'Se você prefere evitar a trilha, o barco é uma excelente opção. Chegue rápido e sem esforço, aproveitando a vista do mar logo no início da viagem.',
 		},
@@ -654,36 +709,156 @@ await fill('home', {
 			text: 'Não se preocupe com a conectividade. Nossas casas e chalés possuem Wi-Fi, ideal para quem precisa gerenciar contato ou trabalho à distância.',
 		},
 	],
+	food_title: 'Onde comer',
+	food_text:
+		'Na praia tem lanchonetes, restaurantes, vendinhas e padaria. Dá para almoçar comida caiçara de frente para o mar, tomar um açaí no fim da tarde e garantir o pão do café da manhã sem precisar sair da Praia do Sono.',
+	food_image: () => image('onde-comer.webp', 'Restaurante na Praia do Sono'),
+	food_image_alt: 'Fachada colorida de um restaurante na Praia do Sono, com placas de madeira pintadas à mão',
+	tours_title: 'Passeios de barco',
+	tours_text: 'Passeios de barco e guia turístico pelas praias da região:',
+	tours_places: ['Antigos', 'Antiguinhos', 'Ponta Negra', 'Galhetas', 'Trindade', 'Cachoeira do Saco Bravo'],
+	tours_image: () => image('passeios-de-barco.webp', 'Passeio de barco'),
+	tours_image_alt: 'Proa de um barco no mar verde, com a serra coberta de mata ao fundo',
 });
 
 if (created.stays.has('name')) await api('POST', '/items/stays', [
 	{
-		sort: 1,
+		sort: 2,
 		name: 'Chalé Coral',
 		kind: 'Chalé',
 		image: await image('stays/chale-coral.webp', 'Chalé Coral'),
 		image_alt: 'Varanda do Chalé Coral com rede azul, mesa de madeira e vista para a areia, as amendoeiras e o mar',
 		summary: 'Varanda aberta para a areia, com rede e mesa, de frente para o mar e à sombra das amendoeiras.',
-		features: ['Varanda voltada para o mar', 'Rede na varanda', 'Mesa externa', 'Sombra de amendoeiras'],
+		features: [
+			{ icon: 'deck', text: 'Varanda voltada para o mar' },
+			{ icon: 'airline_seat_flat', text: 'Rede na varanda' },
+			{ icon: 'table_restaurant', text: 'Mesa externa' },
+			{ icon: 'park', text: 'Sombra de amendoeiras' },
+		],
 	},
 	{
-		sort: 2,
+		sort: 3,
 		name: 'Chalé da Barra',
 		kind: 'Chalé',
 		image: await image('stays/chale-da-barra.webp', 'Chalé da Barra'),
 		image_alt: 'Vista da janela do Chalé da Barra: rede laranja, amendoeiras e o mar ao fundo',
 		summary: 'Da janela, a rede, as amendoeiras e o mar logo à frente.',
-		features: ['Vista para o mar', 'Rede na varanda', 'Amendoeiras em frente'],
+		features: [
+			{ icon: 'waves', text: 'Vista para o mar' },
+			{ icon: 'airline_seat_flat', text: 'Rede na varanda' },
+			{ icon: 'park', text: 'Amendoeiras em frente' },
+		],
 	},
 	{
-		sort: 3,
+		sort: 4,
 		name: 'Casa Marinheiro',
 		kind: 'Casa',
 		image: await image('stays/casa-marinheiro.webp', 'Casa Marinheiro'),
 		image_alt:
 			'Varanda coberta da Casa Marinheiro com rede branca, banco de madeira, mesa e churrasqueira junto a parede verde',
 		summary: 'Casa com varanda coberta, rede, churrasqueira e mesa para refeições ao ar livre, cercada de verde.',
-		features: ['Varanda coberta com rede', 'Churrasqueira', 'Mesa para refeições externas', 'Jardim ao redor'],
+		capacity_label: 'Ideal para 7 pessoas',
+		features: [
+			{ icon: 'king_bed', text: 'Quarto com 2 camas de casal' },
+			{ icon: 'bed', text: 'Quarto com cama de casal e de solteiro' },
+			{ icon: 'bathroom', text: '2 banheiros' },
+			{ icon: 'cooking', text: 'Cozinha com utensílios básicos' },
+			{ icon: 'tv', text: 'Sala com TV' },
+			{ icon: 'outdoor_grill', text: 'Churrasqueira' },
+			{ icon: 'shower', text: 'Ducha' },
+			{ icon: 'yard', text: 'Quintal privativo' },
+			{ icon: 'wifi', text: 'Wi-Fi' },
+		],
+	},
+	{
+		sort: 5,
+		name: 'Casa Laranja',
+		kind: 'Casa',
+		capacity_label: 'Ideal para 10 pessoas',
+		image: await image('stays/casa-laranja.webp', 'Casa Laranja'),
+		image_alt: 'Varanda coberta da Casa Laranja, de parede salmão e vigas de madeira, com rede estampada e banco de madeira',
+		summary: 'Casa ampla com quatro quartos, duas suítes e varanda coberta com rede, para grupos grandes.',
+		features: [
+			{ icon: 'bed', text: '2 quartos com cama de casal' },
+			{ icon: 'bedroom_parent', text: '2 suítes com cama de casal e de solteiro' },
+			{ icon: 'bathroom', text: 'Banheiro social' },
+			{ icon: 'weekend', text: 'Sala espaçosa' },
+			{ icon: 'cooking', text: 'Cozinha' },
+			{ icon: 'outdoor_grill', text: 'Churrasqueira' },
+			{ icon: 'tv', text: 'Televisão' },
+			{ icon: 'airline_seat_flat', text: 'Rede na varanda' },
+			{ icon: 'mode_fan', text: 'Ventilador em todos os quartos' },
+			{ icon: 'local_laundry_service', text: 'Lavanderia' },
+			{ icon: 'wifi', text: 'Wi-Fi' },
+		],
+	},
+	{
+		sort: 6,
+		name: 'Chalé Onda',
+		kind: 'Chalé',
+		capacity_label: 'Ideal para 5 pessoas',
+		image: await image('stays/chale-onda.webp', 'Chalé Onda'),
+		image_alt: 'Interior do Chalé Onda com banco de madeira e porta de vidro aberta para a areia, a amendoeira e o mar',
+		summary: 'Porta de vidro aberta para a areia, com o mar e as amendoeiras logo à frente.',
+		features: [
+			{ icon: 'king_bed', text: 'Cama de casal' },
+			{ icon: 'single_bed', text: 'Bicama' },
+			{ icon: 'bed', text: 'Colchão extra de solteiro' },
+			{ icon: 'kitchen', text: 'Geladeira' },
+			{ icon: 'cooking', text: 'Fogão cooktop' },
+			{ icon: 'coffee_maker', text: 'Cafeteira' },
+			{ icon: 'bakery_dining', text: 'Sanduicheira' },
+			{ icon: 'mode_fan', text: '2 ventiladores de chão' },
+			{ icon: 'waves', text: 'Vista para o mar' },
+			{ icon: 'wifi', text: 'Wi-Fi' },
+		],
+	},
+	{
+		sort: 7,
+		name: 'Chalé Pé na Areia',
+		kind: 'Chalé',
+		capacity_label: 'Ideal para 2 ou 3 pessoas',
+		image: await image('stays/chale-pe-na-areia.webp', 'Chalé Pé na Areia'),
+		image_alt: 'Quarto do Chalé Pé na Areia com cama de casal, teto de madeira e porta de vidro aberta para a praia',
+		summary: 'Da cama, a porta de vidro se abre direto para a areia e o mar.',
+		features: [
+			{ icon: 'king_bed', text: 'Cama de casal' },
+			{ icon: 'bed', text: 'Colchão extra de solteiro' },
+			{ icon: 'cooking', text: 'Pia e fogão cooktop' },
+			{ icon: 'restaurant', text: 'Utensílios básicos de cozinha' },
+			{ icon: 'kitchen', text: 'Frigobar' },
+			{ icon: 'mode_fan', text: 'Ventilador' },
+			{ icon: 'bathroom', text: 'Banheiro' },
+			{ icon: 'waves', text: 'Vista para o mar' },
+			{ icon: 'wifi', text: 'Wi-Fi' },
+			{ icon: 'stairs', text: 'Chalé no andar de cima com entrada individual' },
+		],
+	},
+	{
+		sort: 1,
+		name: 'Chalé Morada',
+		kind: 'Chalé',
+		capacity_label: 'Ideal para 2 ou 4 pessoas',
+		image: await image('stays/chale-morada.webp', 'Chalé Morada'),
+		image_alt: 'Quarto do Chalé Morada com cama de casal, taças sobre a mesa e janela de vidro de frente para o mar',
+		summary: 'Quarto aconchegante com janela de frente para as ondas e cozinha completa para pequenas refeições.',
+		features: [
+			{ icon: 'king_bed', text: 'Cama de casal' },
+			{ icon: 'bed', text: 'Colchão extra de casal' },
+			{ icon: 'cooking', text: 'Cooktop' },
+			{ icon: 'kitchen', text: 'Frigobar' },
+			{ icon: 'coffee_maker', text: 'Cafeteira' },
+			{ icon: 'bakery_dining', text: 'Sanduicheira' },
+			{ icon: 'blender', text: 'Liquidificador' },
+			{ icon: 'restaurant', text: 'Copos, talheres e panelas' },
+			{ icon: 'wine_bar', text: '2 taças' },
+			{ icon: 'water_bottle', text: 'Garrafa térmica' },
+			{ icon: 'mode_fan', text: 'Ventilador' },
+			{ icon: 'bathroom', text: 'Banheiro' },
+			{ icon: 'airline_seat_flat', text: 'Rede na varanda' },
+			{ icon: 'waves', text: 'Vista para o mar' },
+			{ icon: 'wifi', text: 'Wi-Fi' },
+		],
 	},
 ]);
 

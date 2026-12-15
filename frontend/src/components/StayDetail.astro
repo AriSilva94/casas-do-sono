@@ -1,5 +1,6 @@
 ---
 import { editAttr, type Home, type Site } from '../lib/directus';
+import { iconSvg } from '../lib/stay';
 
 interface Props {
 	home: Home;
@@ -27,10 +28,10 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 			</header>
 			<dl class="facts">
 				<div class="fact">
-					<dt data-directus={edit('detail_capacity_label,capacity_template,capacity_empty', 'drawer')}>
+					<dt data-directus={edit('detail_capacity_label,capacity_empty', 'drawer')}>
 						{home.detail_capacity_label}
 					</dt>
-					<dd data-detail-capacity></dd>
+					<dd class="item"><Fragment set:html={iconSvg('group')} /><span data-detail-capacity></span></dd>
 				</div>
 				<div class="fact">
 					<dt data-directus={edit('detail_features_label')}>{home.detail_features_label}</dt>
@@ -67,10 +68,16 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		color: var(--ink);
 		overflow: auto;
 		z-index: 60;
+		will-change: clip-path, opacity;
+	}
+
+	.detail::backdrop {
+		background: transparent;
 	}
 
 	.layout {
 		min-height: 100%;
+		overflow: clip;
 		display: grid;
 	}
 
@@ -145,21 +152,15 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 	.facts {
 		margin: 0;
 		display: flex;
-		flex-wrap: wrap;
-		column-gap: clamp(20px, 3vw, 40px);
+		flex-direction: column;
 	}
 
 	.fact {
-		flex: 1 1 auto;
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
-		padding: 12px 0 14px;
+		gap: 10px;
+		padding: 14px 0 16px;
 		border-top: 1px solid var(--line);
-	}
-
-	.fact:last-child {
-		flex: 999 1 320px;
 	}
 
 	dt {
@@ -174,8 +175,22 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 
 	.features {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-		gap: 4px 24px;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+		gap: 12px 28px;
+	}
+
+	.facts :global(.item) {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		line-height: 1.35;
+	}
+
+	.facts :global(.feature-icon) {
+		flex: none;
+		width: 22px;
+		height: 22px;
+		color: var(--teal);
 	}
 
 	@media (min-width: 900px) {
@@ -219,7 +234,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		kind: string;
 		alt: string;
 		summary: string;
-		features: string[];
+		features: { text: string; svg: string }[];
 		capacityText: string;
 	}
 
@@ -255,9 +270,13 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		part('detail-summary').textContent = stay.summary;
 		part('detail-capacity').textContent = stay.capacityText;
 		part('detail-features').replaceChildren(
-			...stay.features.map((feature) => {
+			...stay.features.map(({ text, svg }) => {
 				const item = document.createElement('span');
-				item.textContent = feature;
+				const label = document.createElement('span');
+				item.className = 'item';
+				item.innerHTML = svg;
+				label.textContent = text;
+				item.append(label);
 				return item;
 			}),
 		);
@@ -270,7 +289,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 			mark('detail-kind', 'kind');
 			mark('detail-name', 'name');
 			mark('detail-summary', 'summary');
-			mark('detail-capacity', 'capacity');
+			mark('detail-capacity', 'capacity_label');
 			mark('detail-features', 'features', 'drawer');
 			dialog.show();
 			document.dispatchEvent(new Event('visual-editing:refresh'));
@@ -291,7 +310,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		dialog.style.transition = 'clip-path .8s cubic-bezier(.65,0,.25,1), opacity .28s ease';
 		dialog.style.clipPath = 'inset(0px 0px 0px 0px round 0px)';
 		dialog.style.opacity = '1';
-		panel.style.transition = 'opacity .5s ease .35s, transform .6s cubic-bezier(.2,.7,.2,1) .3s';
+		panel.style.transition = 'opacity .45s ease .35s, transform .5s cubic-bezier(.2,.7,.2,1) .3s';
 		panel.style.opacity = '1';
 		panel.style.transform = 'none';
 	}
@@ -308,8 +327,11 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 		dialog.style.transition = 'clip-path .65s cubic-bezier(.65,0,.25,1), opacity .3s ease .35s';
 		dialog.style.clipPath = insetFor(origin.getBoundingClientRect());
 		dialog.style.opacity = '0';
-		setTimeout(() => dialog.close(), 700);
 	}
+
+	dialog.addEventListener('transitionend', (event) => {
+		if (closing && event.target === dialog && event.propertyName === 'clip-path') dialog.close();
+	});
 
 	dialog.addEventListener('close', () => {
 		closing = false;

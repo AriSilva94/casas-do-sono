@@ -17,6 +17,7 @@
   "dependencies": {
     "@astrojs/node": "^11.1.13",
     "@directus/visual-editing": "^2.1.0",
+    "@material-symbols/svg-300": "^0.51.0",
     "astro": "^7.4.12"
   },
   "devDependencies": {

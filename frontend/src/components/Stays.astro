@@ -1,6 +1,7 @@
 ---
 import { consultUrl } from '../lib/consult';
-import { assetUrl, capacityText, editAttr, type Home, type Site, type Stay } from '../lib/directus';
+import { assetUrl, editAttr, type Home, type Site, type Stay } from '../lib/directus';
+import { capacityText, iconSvg, normalizeFeatures } from '../lib/stay';
 
 interface Props {
 	home: Home;
@@ -35,7 +36,7 @@ const editStay = (stay: Stay, fields?: string, mode?: 'drawer') => editAttr('sta
 							kind: stay.kind,
 							alt: stay.image_alt,
 							summary: stay.summary,
-							features: stay.features,
+							features: normalizeFeatures(stay.features).map(({ icon, text }) => ({ text, svg: iconSvg(icon) })),
 							capacityText: capacityText(stay, home),
 						})}
 					>
@@ -58,7 +59,7 @@ const editStay = (stay: Stay, fields?: string, mode?: 'drawer') => editAttr('sta
 						<div class="info">
 							<div class="title-row">
 								<h3 data-directus={editStay(stay, 'name')}>{stay.name}</h3>
-								<span class="capacity" data-directus={editStay(stay, 'capacity')}>
+								<span class="capacity" data-directus={editStay(stay, 'capacity_label')}>
 									{capacityText(stay, home)}
 								</span>
 							</div>
@@ -193,11 +194,9 @@ const editStay = (stay: Stay, fields?: string, mode?: 'drawer') => editAttr('sta
 
 	.title-row {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		column-gap: 16px;
-		row-gap: 4px;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 4px;
 	}
 
 	h3 {
