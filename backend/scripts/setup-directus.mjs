@@ -60,6 +60,15 @@ const primaryKey = {
 	schema: { is_primary_key: true, has_auto_increment: true },
 };
 
+const stayFeatures = {
+	title: 'Itens',
+	template: '{{text}}',
+	fields: [
+		subField('icon', 'Ícone', 'string', 'select-icon'),
+		subField('text', 'Texto', 'string', 'input'),
+	],
+};
+
 const guestName = {
 	title: 'Nome completo do hóspede',
 	note: 'Para um bloqueio (ex.: manutenção), escreva o motivo.',
@@ -238,10 +247,14 @@ const collections = [
 				width: 'half',
 				note: 'Vazio = texto de capacidade não informada (Página inicial).',
 			}),
+			text('capacity_label', 'Texto da capacidade', {
+				width: 'half',
+				note: 'Opcional. Se preenchido, aparece no lugar de "Até N pessoas".',
+			}),
 			file('image', 'Foto'),
 			text('image_alt', 'Descrição da foto (acessibilidade)'),
 			longText('summary', 'Resumo'),
-			field('features', 'Destaques', 'json', 'tags', { special: ['cast-json'] }),
+			list('features', stayFeatures.title, stayFeatures.fields, stayFeatures.template),
 			divider('availability_divider', 'Disponibilidade'),
 			field('blocked_weekdays', 'Dias da semana indisponíveis', 'json', 'select-multiple-checkbox', {
 				special: ['cast-json'],
@@ -360,6 +373,20 @@ if (!created.reservations.has('guest_name')) {
 	await api('PATCH', '/fields/reservations/guest_name', {
 		meta: { required: true, translations: label(guestName.title), note: guestName.note },
 	});
+}
+if (!created.stays.has('features')) {
+	await api('PATCH', '/fields/stays/features', {
+		meta: {
+			interface: 'list',
+			translations: label(stayFeatures.title),
+			options: { fields: stayFeatures.fields, template: stayFeatures.template },
+		},
+	});
+	for (const stay of await api('GET', '/items/stays?fields=id,features&limit=-1')) {
+		if (!(stay.features ?? []).some((item) => typeof item === 'string')) continue;
+		const features = stay.features.map((item) => (typeof item === 'string' ? { icon: null, text: item } : item));
+		await api('PATCH', `/items/stays/${stay.id}`, { features });
+	}
 }
 if (!created.reservations.has('status')) await api('PATCH', '/fields/reservations/status', { meta: statusDisplay });
 
@@ -668,7 +695,12 @@ if (created.stays.has('name')) await api('POST', '/items/stays', [
 		image: await image('stays/chale-coral.webp', 'Chalé Coral'),
 		image_alt: 'Varanda do Chalé Coral com rede azul, mesa de madeira e vista para a areia, as amendoeiras e o mar',
 		summary: 'Varanda aberta para a areia, com rede e mesa, de frente para o mar e à sombra das amendoeiras.',
-		features: ['Varanda voltada para o mar', 'Rede na varanda', 'Mesa externa', 'Sombra de amendoeiras'],
+		features: [
+			{ icon: 'deck', text: 'Varanda voltada para o mar' },
+			{ icon: 'airline_seat_flat', text: 'Rede na varanda' },
+			{ icon: 'table_restaurant', text: 'Mesa externa' },
+			{ icon: 'park', text: 'Sombra de amendoeiras' },
+		],
 	},
 	{
 		sort: 2,
@@ -677,7 +709,11 @@ if (created.stays.has('name')) await api('POST', '/items/stays', [
 		image: await image('stays/chale-da-barra.webp', 'Chalé da Barra'),
 		image_alt: 'Vista da janela do Chalé da Barra: rede laranja, amendoeiras e o mar ao fundo',
 		summary: 'Da janela, a rede, as amendoeiras e o mar logo à frente.',
-		features: ['Vista para o mar', 'Rede na varanda', 'Amendoeiras em frente'],
+		features: [
+			{ icon: 'waves', text: 'Vista para o mar' },
+			{ icon: 'airline_seat_flat', text: 'Rede na varanda' },
+			{ icon: 'park', text: 'Amendoeiras em frente' },
+		],
 	},
 	{
 		sort: 3,
@@ -687,7 +723,12 @@ if (created.stays.has('name')) await api('POST', '/items/stays', [
 		image_alt:
 			'Varanda coberta da Casa Marinheiro com rede branca, banco de madeira, mesa e churrasqueira junto a parede verde',
 		summary: 'Casa com varanda coberta, rede, churrasqueira e mesa para refeições ao ar livre, cercada de verde.',
-		features: ['Varanda coberta com rede', 'Churrasqueira', 'Mesa para refeições externas', 'Jardim ao redor'],
+		features: [
+			{ icon: 'deck', text: 'Varanda coberta com rede' },
+			{ icon: 'outdoor_grill', text: 'Churrasqueira' },
+			{ icon: 'table_restaurant', text: 'Mesa para refeições externas' },
+			{ icon: 'yard', text: 'Jardim ao redor' },
+		],
 	},
 ]);
 
