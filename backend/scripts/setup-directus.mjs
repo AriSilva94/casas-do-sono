@@ -204,7 +204,7 @@ const collections = [
 						'Ícone',
 						'string',
 						'select-dropdown',
-						choices(['boat', 'Barco'], ['bag', 'Sacola'], ['leaf', 'Folha'], ['wifi', 'Wi-Fi']),
+						choices(['anchor', 'Âncora'], ['boat', 'Barco'], ['bag', 'Sacola'], ['leaf', 'Folha'], ['wifi', 'Wi-Fi']),
 					),
 				],
 				'{{title}}',
@@ -386,6 +386,8 @@ if (!created.stays.has('features')) {
 if (!created.reservations.has('status')) await api('PATCH', '/fields/reservations/status', { meta: statusDisplay });
 if (!created.stays.has('status')) await api('PATCH', '/fields/stays/status', { meta: stayStatusDisplay });
 if (!created.stays.has('image')) await api('PATCH', '/fields/stays/image', { meta: { display: 'image' } });
+const tipsField = collections.find((item) => item.collection === 'home').fields.find((item) => item.field === 'tips');
+if (!created.home.has('tips')) await api('PATCH', '/fields/home/tips', { meta: { options: tipsField.meta.options } });
 
 if (!created.stays.has('capacity_label')) {
 	await api('PATCH', '/fields/stays/capacity_label', {
@@ -687,7 +689,7 @@ await fill('home', {
 	tips_title: 'Dicas Essencias para o Praia do Sono',
 	tips: [
 		{
-			icon: 'boat',
+			icon: 'anchor',
 			title: 'Chegada Tranquila',
 			text: 'Se você prefere evitar a trilha, o barco é uma excelente opção. Chegue rápido e sem esforço, aproveitando a vista do mar logo no início da viagem.',
 		},
