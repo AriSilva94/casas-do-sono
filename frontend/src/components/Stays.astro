@@ -59,7 +59,7 @@ const editStay = (stay: Stay, fields?: string, mode?: 'drawer') => editAttr('sta
 						<div class="info">
 							<div class="title-row">
 								<h3 data-directus={editStay(stay, 'name')}>{stay.name}</h3>
-								<span class="capacity" data-directus={editStay(stay, 'capacity_label,capacity')}>
+								<span class="capacity" data-directus={editStay(stay, 'capacity_label')}>
 									{capacityText(stay, home)}
 								</span>
 							</div>

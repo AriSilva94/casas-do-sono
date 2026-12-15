@@ -28,7 +28,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 			</header>
 			<dl class="facts">
 				<div class="fact">
-					<dt data-directus={edit('detail_capacity_label,capacity_template,capacity_empty', 'drawer')}>
+					<dt data-directus={edit('detail_capacity_label,capacity_empty', 'drawer')}>
 						{home.detail_capacity_label}
 					</dt>
 					<dd class="item"><Fragment set:html={iconSvg('group')} /><span data-detail-capacity></span></dd>
@@ -289,7 +289,7 @@ const edit = (fields: string, mode?: 'drawer') => editAttr('home', home.id, fiel
 			mark('detail-kind', 'kind');
 			mark('detail-name', 'name');
 			mark('detail-summary', 'summary');
-			mark('detail-capacity', 'capacity_label,capacity');
+			mark('detail-capacity', 'capacity_label');
 			mark('detail-features', 'features', 'drawer');
 			dialog.show();
 			document.dispatchEvent(new Event('visual-editing:refresh'));

@@ -44,12 +44,11 @@ test('iconSvg inlines a known icon and refuses missing or unsafe names', () => {
 	assert.equal(iconSvg('../package'), '');
 });
 
-test('capacityText prefers the free capacity label', () => {
-	const home = { capacity_template: 'Até {n} pessoas', capacity_empty: 'Consulte' } as Home;
-	const stay = { capacity: 5, capacity_label: null } as Stay;
-	assert.equal(capacityText(stay, home), 'Até 5 pessoas');
-	assert.equal(capacityText({ ...stay, capacity_label: 'Ideal para 2 ou 3 pessoas' }, home), 'Ideal para 2 ou 3 pessoas');
-	assert.equal(capacityText({ ...stay, capacity: null, capacity_label: '' }, home), 'Consulte');
+test('capacityText shows the stay capacity or the empty text', () => {
+	const home = { capacity_empty: 'Consulte' } as Home;
+	assert.equal(capacityText({ capacity_label: 'Ideal para 2 ou 3 pessoas' } as Stay, home), 'Ideal para 2 ou 3 pessoas');
+	assert.equal(capacityText({ capacity_label: '  ' } as Stay, home), 'Consulte');
+	assert.equal(capacityText({ capacity_label: null } as Stay, home), 'Consulte');
 });
 
 test('normalizeFeatures skips malformed items instead of throwing', () => {

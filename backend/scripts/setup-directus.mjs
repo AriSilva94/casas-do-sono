@@ -71,6 +71,11 @@ const stayFeatures = {
 
 const guestName = 'Nome completo do hóspede';
 
+const capacityField = {
+	title: 'Capacidade',
+	note: 'Ex.: até 4 pessoas. Vazio = texto de capacidade não informada (Página inicial).',
+};
+
 const staysReservations = { title: 'Reservas', note: 'Só aparece aqui no Directus.' };
 const reservationsTranslation = { language: 'pt-BR', translation: 'Reservas', singular: 'Reserva', plural: 'Reservas' };
 
@@ -168,7 +173,6 @@ const collections = [
 			longText('stays_text', 'Texto'),
 			text('stays_link_label', 'Texto do link'),
 			text('stay_details_label', 'Texto do botão de detalhes'),
-			text('capacity_template', 'Texto da capacidade', { note: '{n} é trocado pelo número de pessoas.' }),
 			text('capacity_empty', 'Texto quando a capacidade não foi informada'),
 			divider('detail_divider', 'Detalhe da hospedagem'),
 			text('detail_place', 'Local exibido ao lado do tipo'),
@@ -238,14 +242,7 @@ const collections = [
 				width: 'half',
 				options: { ...choices(['Chalé', 'Chalé'], ['Casa', 'Casa']), allowOther: true },
 			}),
-			field('capacity', 'Capacidade (pessoas)', 'integer', 'input', {
-				width: 'half',
-				note: 'Vazio = texto de capacidade não informada (Página inicial).',
-			}),
-			text('capacity_label', 'Texto da capacidade', {
-				width: 'half',
-				note: 'Opcional. Se preenchido, aparece no lugar de "Até N pessoas".',
-			}),
+			text('capacity_label', capacityField.title, { width: 'half', note: capacityField.note }),
 			field('image', 'Foto', 'uuid', 'file-image', { special: ['file'], display: 'image' }),
 			text('image_alt', 'Descrição da foto (acessibilidade)'),
 			longText('summary', 'Resumo'),
@@ -379,6 +376,20 @@ if (!created.reservations.has('status')) await api('PATCH', '/fields/reservation
 if (!created.stays.has('status')) await api('PATCH', '/fields/stays/status', { meta: stayStatusDisplay });
 if (!created.stays.has('image')) await api('PATCH', '/fields/stays/image', { meta: { display: 'image' } });
 
+if (!created.stays.has('capacity_label')) {
+	await api('PATCH', '/fields/stays/capacity_label', {
+		meta: { translations: label(capacityField.title), note: capacityField.note },
+	});
+}
+if (await exists('/fields/stays/capacity')) {
+	const { capacity_template: template } = await api('GET', '/items/home?fields=capacity_template');
+	for (const stay of await api('GET', '/items/stays?fields=id,capacity,capacity_label&limit=-1')) {
+		if (!stay.capacity || stay.capacity_label?.trim()) continue;
+		await api('PATCH', `/items/stays/${stay.id}`, { capacity_label: (template || 'até {n} pessoas').replace('{n}', stay.capacity) });
+	}
+	console.log('stays.capacity: copied into the capacity text');
+}
+
 const unusedFields = [
 	'home/back_label',
 	'home/legend_selected',
@@ -398,6 +409,8 @@ const unusedFields = [
 		'clear_label',
 		'consult_dates_label',
 	].map((name) => `home/${name}`),
+	'home/capacity_template',
+	'stays/capacity',
 	'stays/availability_divider',
 	'stays/blocked_weekdays',
 	'stays/blocked_periods',
@@ -617,7 +630,6 @@ await fill('site', {
 
 await fill('home', {
 	stay_details_label: 'Ver detalhes',
-	capacity_template: 'até {n} pessoas',
 	capacity_empty: 'Capacidade a confirmar',
 	detail_place: 'Praia do Sono',
 	detail_capacity_label: 'Capacidade',

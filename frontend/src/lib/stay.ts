@@ -29,6 +29,4 @@ export function iconSvg(name: string | null) {
 	return svgs.get(name)!;
 }
 
-export const capacityText = (stay: Stay, home: Home) =>
-	stay.capacity_label?.trim() ||
-	(stay.capacity ? (home.capacity_template ?? '').replace('{n}', String(stay.capacity)) : home.capacity_empty);
+export const capacityText = (stay: Stay, home: Home) => stay.capacity_label?.trim() || home.capacity_empty;

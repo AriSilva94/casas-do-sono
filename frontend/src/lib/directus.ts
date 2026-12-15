@@ -35,7 +35,6 @@ export interface Site {
 export interface Home {
 	id: number;
 	stay_details_label: string;
-	capacity_template: string;
 	capacity_empty: string;
 	detail_place: string;
 	detail_capacity_label: string;
@@ -76,7 +75,6 @@ export interface Stay {
 	id: number;
 	name: string;
 	kind: string;
-	capacity: number | null;
 	image: ImageFile | null;
 	image_alt: string;
 	summary: string;
